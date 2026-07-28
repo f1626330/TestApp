@@ -1,0 +1,54 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Platforms>x64</Platforms>
+	<GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+	<BaseOutputPath>..\Build\ConfigurationService</BaseOutputPath>
+    <TransformOnBuild>false</TransformOnBuild>
+    <TransformOutOfDateOnly>false</TransformOutOfDateOnly>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="VersionTextTemplate.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>git_version.txt</DependentUpon>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+	<Protobuf Include="..\Protos\ConfigurationService.proto" GrpcServices="Server" Link="Protos\ConfigurationService.proto" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Grpc.AspNetCore" Version="2.67.0" />
+    <PackageReference Include="Serilog.Extensions.Logging.File" Version="3.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\common\Caching\Common.Caching.csproj" />
+    <ProjectReference Include="..\common\Common\Common.csproj" />
+    <ProjectReference Include="..\Common\StartupConfiguration\StartupConfiguration.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="VersionTextTemplate.tt">
+      <Generator>TextTemplatingFileGenerator</Generator>
+      <LastGenOutput>VersionTextTemplate.cs</LastGenOutput>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Service Include="{508349b6-6b84-4df5-91f0-309beebad82d}" />
+  </ItemGroup>
+
+    <Target Name="GetHash" BeforeTargets="BeforeRebuild" Condition="false">
+		<Exec Command="git describe --tags &gt; $(ProjectDir)git_version.txt" />
+	</Target>
+
+	<Import Project="$(MSBuildExtensionsPath)\Microsoft\VisualStudio\v17.0\TextTemplating\Microsoft.TextTemplating.targets" />
+
+</Project>

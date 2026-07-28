@@ -1,0 +1,20 @@
+﻿<unity:PrismApplication
+    x:Class="TestApp.GUI.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ext="clr-namespace:Assets;assembly=Assets"
+    xmlns:unity="http://prismlibrary.com/">
+    <unity:PrismApplication.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!--  languages  -->
+                <ResourceDictionary Source="pack://application:,,,/Assets;component/Resources/Languages/EnglishResources.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/Assets;component/Resources/Languages/ChineseResources.xaml" />
+
+                <!--  style  -->
+                <ResourceDictionary Source="pack://application:,,,/Assets;component/Resources/Generic.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <ext:LanguageConverter x:Key="LanguageConverter" />
+        </ResourceDictionary>
+    </unity:PrismApplication.Resources>
+</unity:PrismApplication>

@@ -1,0 +1,20 @@
+﻿<#@ template debug="false" hostspecific="true" language="C#" #>
+<#@ output extension=".cs" #>
+<#@ import namespace="System.IO" #>
+using System.Reflection;
+
+<#
+string strCommitSHA = "";
+string strVersion = "1.0.0";
+strVersion = File.ReadAllText(this.Host.ResolvePath("git_version.txt")).Replace("\n", "").Replace("\r", "");
+string[] strVersionItems = strVersion.Split('-');
+if (strVersionItems.Length > 0)
+{
+	strVersion = strVersionItems[0].Substring(1);
+	if (strVersionItems.Length > 2) strCommitSHA = strVersionItems[2];
+}
+#>
+
+[assembly: AssemblyInformationalVersion("<#= strCommitSHA #>")]
+[assembly: AssemblyVersion("<#= strVersion #>")]
+[assembly: AssemblyFileVersion("<#= strVersion #>")]

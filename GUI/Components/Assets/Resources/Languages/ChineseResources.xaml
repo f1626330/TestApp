@@ -1,0 +1,10 @@
+﻿<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:system="clr-namespace:System;assembly=System.Runtime">
+    <system:String x:Key="About">关于</system:String>
+    <system:String x:Key="Script">脚本</system:String>
+    <system:String x:Key="Optics">光学</system:String>
+    <system:String x:Key="Camera">相机</system:String>
+    <system:String x:Key="Configuration">配置</system:String> 
+</ResourceDictionary>

@@ -1,0 +1,110 @@
+/// <summary>
+/// The Protobuf interface definition for the parameter configuration service
+/// 
+/// Author: Findy.Zhou
+/// </summary>
+
+syntax = "proto3";
+
+option csharp_namespace = "Findy.ConfigurationService";
+
+package Findy;
+
+import "Common.proto";
+import "google/protobuf/empty.proto";
+
+// The Config service definition.
+service ConfigurationService {
+	rpc AddParam (AddParamRequest) returns (ResultReply);
+	// Used as an active read configuration parameters
+	rpc GetParams (GetParamsRequest) returns (GetParamsReply);
+	// Used as an subscribe read configuration parameters and are used to listen for parameter changes
+	rpc SubscribeParam (SubscribeParamRequest) returns (stream AtomicParam);
+	rpc SetParamValue (SetParamValueRequest) returns (ResultReply);
+	rpc SetParamDefaultValue (SetParamValueRequest) returns (ResultReply);
+	rpc SetParamReadonly (SetParamAccessRequest) returns (ResultReply);
+	rpc SetParamHidden (SetParamAccessRequest) returns (ResultReply);
+	rpc SetParamDeleted (SetParamAccessRequest) returns (ResultReply);
+
+	rpc GetInstruments (google.protobuf.Empty) returns (GetInstrumentsReply);
+	rpc GetCategories (google.protobuf.Empty) returns (GetCategoriesReply);
+}
+
+enum CategoryType
+{
+	System = 0;
+	Logger = 1;
+}
+
+enum DataType
+{
+	Double = 0;
+	Float = 1;
+	Int32 = 2;
+	String = 3;
+	Bool = 4;
+}
+
+message AtomicParam
+{
+	CategoryType category = 1;
+	string paramName  = 2;
+	DataType datatype = 3;
+	oneof value {
+		double valueD = 4;
+		float valueF = 5;
+		int32 valueI = 6;
+		string valueS = 7;
+		bool valueB = 8;
+	}
+	bool isNull = 9;
+	bool isReadonly= 10;
+    bool isHidden= 11;
+	int32 id = 12;
+	string instrument = 13;
+}
+
+message GetParamsReply {
+	repeated AtomicParam paramList = 1;
+}
+
+message GetCategoriesReply {
+	repeated CategoryType categories = 1;
+}
+
+message GetInstrumentsReply {
+	repeated string instruments = 1;
+}
+
+message AddParamRequest {
+	string paramName  = 1;
+	CategoryType category = 2;
+	DataType datatype = 3;
+	string value = 4;
+	string defaultValue = 5;
+	bool readonly = 6;
+	bool hidden = 7;
+}
+
+message SetParamValueRequest {
+	string paramName  = 1;
+	CategoryType category = 2;
+	string value = 3;
+}
+
+message SetParamAccessRequest {
+	string paramName  = 1;
+	CategoryType category = 2;
+	bool value = 3;
+}
+
+message GetParamsRequest {
+	string paramName  = 1;
+	CategoryType category = 2;
+}
+
+message SubscribeParamRequest {
+	repeated CategoryType categories = 1;
+}
+
+

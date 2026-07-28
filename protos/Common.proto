@@ -1,0 +1,47 @@
+﻿/// <summary>
+/// The Protobuf interface definition for Common
+/// 
+/// </summary>
+
+syntax = "proto3";
+
+option csharp_namespace = "Findy.Common";
+
+message ResultReply {
+  EventCode errorCode = 1;
+  string message = 2;
+}
+
+enum EventType {
+	INFO			= 0x0;
+	WARN			= 0x1;
+	ERROR			= 0x2;
+	FATAL			= 0x4;
+}
+
+enum EventCode {
+  SUCCESS								= 0x000;
+  TIMEOUT								= 0x001;
+  NULL_REFERENCE                        = 0x002;
+  VERSION_MISMATCH                      = 0x003;
+
+  // Logging Event Codes 0x100 = 0x1FF
+  LOG_UNSUPPORTED_LOG_LEVEL				= 0x100;
+  LOG_UNSUPPORTED_CATEGORY				= 0x101;
+
+  // Configuration Service Event Codes 0x200 - 0x2FF
+  CONFIG_INVALID_DATA					= 0x200;
+  CONFIG_ADD_EXISTING_PARAM				= 0x201;
+  CONFIG_SET_UNKNOWN_PARAM				= 0x202;
+  CONFIG_CACHE_DATA_FAILURE				= 0x203;
+
+  // All unknown related Event Codes 0xFFF - 0xF00
+  UNKNOWN								= 0xFFF;
+}
+
+enum EventTriggerService {  
+  UNKNOWN_SERVICE		= 0x00;
+  LOG_SERVICE			= 0x10;
+  CONFIG_SERVICE		= 0x20;
+}
+

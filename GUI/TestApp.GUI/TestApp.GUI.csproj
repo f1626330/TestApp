@@ -1,0 +1,91 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+		<OutputType>Exe</OutputType>
+		<RootNamespace>Findy.EngineeringGUI</RootNamespace>
+        <UseWPF>true</UseWPF>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<ApplicationTitle>Findy.EngineeringGUI</ApplicationTitle>
+		<ApplicationId>com.companyname.Findy.engineeringgui</ApplicationId>
+		<ApplicationIdGuid>f10704b6-0717-45a8-b07e-875eeb00a11b</ApplicationIdGuid>
+		<WindowsPackageType>None</WindowsPackageType>
+		<Platforms>x64</Platforms>
+		<GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+		<TransformOnBuild>false</TransformOnBuild>
+		<TransformOutOfDateOnly>false</TransformOutOfDateOnly>
+    <BaseOutputPath>..\..\Build\TestApp.GUI</BaseOutputPath>
+  </PropertyGroup>
+
+	<ItemGroup>
+	  <Compile Remove="Properties\**" />
+	  <EmbeddedResource Remove="Properties\**" />
+	  <None Remove="Properties\**" />
+	  <Page Remove="Properties\**" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <None Include="VersionTextTemplate.cs">
+	    <DesignTime>True</DesignTime>
+	    <AutoGen>True</AutoGen>
+	    <DependentUpon>git_version.txt</DependentUpon>
+	  </None>
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Grpc.AspNetCore" Version="2.67.0" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="9.0.0" />
+		<PackageReference Include="Prism.Core" Version="9.0.537" />
+		<PackageReference Include="Prism.Unity" Version="9.0.537" />
+		<PackageReference Include="Prism.Wpf" Version="9.0.537" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <ProjectReference Include="..\..\common\Utils\Common.Utils.csproj" />
+	  <ProjectReference Include="..\..\Plugins\TestApp.ServiceProvider\TestApp.ServiceProvider.csproj" />
+	  <ProjectReference Include="..\Components\Assets\Assets.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <None Update="Licenses.pdf">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	  </None>
+	  <None Update="VersionTextTemplate.tt">
+	    <Generator>TextTemplatingFileGenerator</Generator>
+	    <LastGenOutput>VersionTextTemplate.cs</LastGenOutput>
+	  </None>
+	</ItemGroup>
+
+	<ItemGroup>
+	  <Service Include="{508349b6-6b84-4df5-91f0-309beebad82d}" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <Resource Include="Resources\about.png" />
+	  <Resource Include="Resources\admin_active.png" />
+	  <Resource Include="Resources\admin_not_active.png" />
+	  <Resource Include="Resources\camera.png" />
+	  <Resource Include="Resources\config.png" />
+	  <Resource Include="Resources\fluidics.png" />
+	  <Resource Include="Resources\history.png" />
+	  <Resource Include="Resources\optics.png" />
+	  <Resource Include="Resources\refresh.png" />
+	  <Resource Include="Resources\script.png" />
+	  <Resource Include="Resources\temperature.png" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <Compile Update="VersionTextTemplate.cs">
+	    <DesignTime>True</DesignTime>
+	    <AutoGen>True</AutoGen>
+	    <DependentUpon>VersionTextTemplate.tt</DependentUpon>
+	  </Compile>
+	</ItemGroup>
+
+	<Target Name="GetHash" BeforeTargets="BeforeRebuild" Condition="false">
+		<Exec Command="git describe --tags &gt; $(ProjectDir)git_version.txt" />
+	</Target>
+
+	<Import Project="$(MSBuildExtensionsPath)\Microsoft\VisualStudio\v17.0\TextTemplating\Microsoft.TextTemplating.targets" />
+
+</Project>
