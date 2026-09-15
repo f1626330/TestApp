@@ -421,3 +421,5 @@ VersionTextTemplate.cs
 /HardwareDevices/motion/.gitignore
 /HardwareDevices/rotaryvalve/.gitignore
 /HardwareDevices/SyringePump/.gitignore
+/GUI/TestApp.GUI/Properties/Settings.Designer.cs
+/GUI/TestApp.GUI/Properties/Settings.settings
