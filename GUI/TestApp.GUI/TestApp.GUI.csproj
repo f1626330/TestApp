@@ -3,19 +3,22 @@
 	<PropertyGroup>
 		<TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
 		<OutputType>Exe</OutputType>
-		<RootNamespace>Findy.EngineeringGUI</RootNamespace>
+		<RootNamespace>Findy.TestApp.GUI</RootNamespace>
         <UseWPF>true</UseWPF>
 		<ImplicitUsings>enable</ImplicitUsings>
-		<ApplicationTitle>Findy.EngineeringGUI</ApplicationTitle>
-		<ApplicationId>com.companyname.Findy.engineeringgui</ApplicationId>
-		<ApplicationIdGuid>f10704b6-0717-45a8-b07e-875eeb00a11b</ApplicationIdGuid>
+		<Product>TestApp</Product>
+		<Copyright>© 2026 Findy</Copyright>
 		<WindowsPackageType>None</WindowsPackageType>
 		<Platforms>x64</Platforms>
-		<GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+		<GenerateAssemblyInfo>True</GenerateAssemblyInfo>
 		<TransformOnBuild>false</TransformOnBuild>
 		<TransformOutOfDateOnly>false</TransformOutOfDateOnly>
     <BaseOutputPath>..\..\Build\TestApp.GUI</BaseOutputPath>
   </PropertyGroup>
+
+	<ItemGroup>
+	  <AssemblyMetadata Include="Product" Value="$(Product)" />
+	</ItemGroup>
 
 	<ItemGroup>
 	  <Compile Remove="Properties\**" />

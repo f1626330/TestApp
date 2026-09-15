@@ -1,12 +1,12 @@
-# EngineeringGUI
+# TestApp.GUI
 
 
 
 ## Name
-EUI: Engineering Graphics User Interface.
+TestApp.GUI
 
 ## Description
-This repository hosts the framework code of EUI, which organizes various GUI functional components in the form of building blocks to meet engineers' software interaction needs. It uses gRPC to communicate with the ISW service, Hardware Access Service, Logging Service and Configuration Service.
+This repository hosts the framework code of EUI, which organizes various GUI functional components in the form of building blocks to meet engineer's software interaction needs. 
 
 ## Technology Stack
 net8.0,WPF,PRISM.

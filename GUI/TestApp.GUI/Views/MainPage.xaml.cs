@@ -34,11 +34,17 @@ namespace TestApp.GUI.Views
             {
                 MaxHeight = SystemParameters.MaximizedPrimaryScreenHeight;
             }
-            var hash = Assembly.GetExecutingAssembly().GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute), false) as AssemblyInformationalVersionAttribute[];
-            var version = Assembly.GetExecutingAssembly().GetName().Version;
-            if (hash?.Length > 0)
+
+            Assembly assembly = Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly();
+            // Title (from AssemblyMetadata injected from csproj Product property, or fallback to file name)
+            var appTitle = assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                                    .FirstOrDefault(a => a.Key == "Product")?.Value;
+            Title = string.IsNullOrWhiteSpace(appTitle) ? System.IO.Path.GetFileNameWithoutExtension(assembly.Location) : appTitle;
+
+            var version = assembly.GetName().Version;
+            if (version != null)
             {
-                Title = string.Format($"TestApp.GUI V{version.Major}.{version.Minor}.{version.Build}.{version.Revision:D4}-{hash[0].InformationalVersion}");
+                Title += string.Format($" V{version.Major}.{version.Minor}.{version.Build}.{version.Revision:D4}");
             }
         }
 

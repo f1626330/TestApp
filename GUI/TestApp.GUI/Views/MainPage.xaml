@@ -63,14 +63,22 @@
                         VerticalAlignment="Top"
                         Background="#171e23"
                         MouseLeftButtonDown="Border_MouseLeftButtonDown">
-                        <Grid HorizontalAlignment="Right">
+                        <Grid HorizontalAlignment="Stretch">
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Orientation="Vertical">
+                            <TextBlock
+                                Grid.Column="0"
+                                Margin="30,0,0,0"
+                                VerticalAlignment="Center"
+                                FontSize="21"
+                                Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" />
+
+                            <StackPanel Grid.Column="1" Orientation="Vertical">
                                 <Button
                                     Width="50"
                                     Height="50"
@@ -110,33 +118,33 @@
                             </StackPanel>
 
                             <Button
-                                Grid.Column="1"
+                                Grid.Column="2"
                                 Margin="0,6,0,0"
                                 Click="Minimize_Click"
                                 Content="&#xE921;"
                                 Style="{StaticResource WindowButtonStyle}" />
                             <Button
-                                Grid.Column="2"
+                                Grid.Column="3"
                                 Click="MaximizeRestore_Click"
                                 Content="&#xE922;"
                                 Style="{StaticResource WindowButtonStyle}" />
                             <Button
-                                Grid.Column="3"
+                                Grid.Column="4"
                                 Click="Close_Click"
                                 Content="&#xE8BB;"
                                 Style="{StaticResource WindowButtonStyle}" />
                         </Grid>
                     </Border>
-                    <Grid Grid.Row="1" Margin="1,-45,10,10">
+                    <Grid Grid.Row="1" Margin="10,-40,10,10">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <ListBox
                             x:Name="lbox"
-                            Grid.Column="1"
+                            Grid.Column="0"
                             Width="200"
-                            Margin="0,30,0,0"
+                            Margin="10,30,0,0"
                             HorizontalContentAlignment="Stretch"
                             Background="#171e23"
                             BorderThickness="0"
@@ -163,7 +171,7 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                         <ContentControl
-                            Grid.Column="0"
+                            Grid.Column="1"
                             Margin="20,0,0,0"
                             regions:RegionManager.RegionName="ContentRegion" />
                     </Grid>
