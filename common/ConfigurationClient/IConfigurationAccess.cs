@@ -5,7 +5,6 @@ namespace Findy.ConfigurationClient
     /// <summary>
     /// Access channel interface for ConfigurationService
     /// 
-    /// Author: Findy.Zhou
     /// </summary>
     public interface IConfigurationAccess
     {

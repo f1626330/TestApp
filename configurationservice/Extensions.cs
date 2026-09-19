@@ -6,7 +6,6 @@ namespace Findy.ConfigurationService
     /// <summary>
     /// Provides implementation for the extension methods
     /// 
-    /// Author: Findy.Zhou
     /// </summary>
     public static class Extensions
     {

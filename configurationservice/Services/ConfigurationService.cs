@@ -392,7 +392,7 @@ namespace Findy.ConfigurationService.Services
         private static void checkAccessId(ServerCallContext context)
         {
             // Here should be invoke the service certificate verification
-            // TBD @Findy.Zhou 2023/08/17
+            // TODO
 
             if (context != null)
             {

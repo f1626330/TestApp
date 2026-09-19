@@ -5,7 +5,6 @@ namespace Findy.Common
     /// <summary>
     /// Provides implementation for combine expressions
     /// 
-    /// Author: Findy.Zhou
     /// </summary>
     public static class PredicateBuilder
     {

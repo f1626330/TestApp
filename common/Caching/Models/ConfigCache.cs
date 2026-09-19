@@ -5,7 +5,6 @@ namespace Findy.Common.Caching.Models
     /// <summary>
     /// Entity define for config table
     /// 
-    /// Author: Findy.Zhou
     /// </summary>
     [Table(Name = "Config")]
     public class ConfigCache : IEntity

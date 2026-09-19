@@ -5,7 +5,6 @@ namespace Findy.Common.Caching.ToSqlite
     /// <summary>
     /// Provides implementation for caching configuration data to SQLite database
     /// 
-    /// Author: Findy.Zhou
     /// </summary>
     public class ConfigCacheToSqlite : EntityCacheDBHelper<ConfigCache>, IConfigCache
     {

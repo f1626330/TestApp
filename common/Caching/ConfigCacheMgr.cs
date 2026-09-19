@@ -5,7 +5,6 @@ namespace Findy.Common.Caching
     /// <summary>
     /// The manager role is responsible for caching configuration data
     /// 
-    /// Author: Findy.Zhou
     /// </summary>
     public class ConfigCacheMgr
     {

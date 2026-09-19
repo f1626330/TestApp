@@ -1,7 +1,6 @@
 /// <summary>
 /// The Protobuf interface definition for the parameter configuration service
 /// 
-/// Author: Findy.Zhou
 /// </summary>
 
 syntax = "proto3";

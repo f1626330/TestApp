@@ -9,7 +9,6 @@ namespace Findy.Common.Caching.ToSqlite
     /// <summary>
     /// Provides implementation to operate SQLite database
     /// 
-    /// Author: Findy.Zhou
     /// </summary>
     /// <typeparam name="TEntity"></typeparam>
     public abstract class EntityCacheDBHelper<TEntity> : IEntityCache<TEntity> where TEntity : class, IEntity

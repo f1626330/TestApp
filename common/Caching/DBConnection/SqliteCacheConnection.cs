@@ -8,7 +8,6 @@ namespace Findy.Common.Caching.DBConnection
     /// <summary>
     /// Provides implementation to connect SQLite database
     /// 
-    /// Author: Findy.Zhou
     /// </summary>
     public class SqliteCacheConnection : IDataBaseConnection
     {
