@@ -49,6 +49,6 @@
 		<Exec Command="git describe --tags &gt; $(ProjectDir)git_version.txt" />
 	</Target>
 
-	<Import Project="$(MSBuildExtensionsPath)\Microsoft\VisualStudio\v17.0\TextTemplating\Microsoft.TextTemplating.targets" />
+	<Import Project="$(VSInstallRoot)\MSBuild\Microsoft\VisualStudio\v$(VisualStudioVersion)\TextTemplating\Microsoft.TextTemplating.targets" />
 
 </Project>
