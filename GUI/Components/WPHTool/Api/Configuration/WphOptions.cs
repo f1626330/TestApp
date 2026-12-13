@@ -1,0 +1,110 @@
+namespace PMI.WPHTool.Api.Configuration;
+
+/// <summary>
+/// 等价 Spring 的 wph.* 配置段（application.yml）。
+/// </summary>
+public class WphOptions
+{
+    public const string SectionName = "Wph";
+
+    /// <summary>机台配置文件（等价 wph.datasource.config-file）。</summary>
+    public string ConfigFile { get; set; } = "config/wph-machines.json";
+
+    /// <summary>默认机台 key（等价 wph.datasource.default-machine）。</summary>
+    public string? DefaultMachine { get; set; }
+
+    /// <summary>是否打印 SQL（仅用于排障）。</summary>
+    public bool ShowSql { get; set; }
+
+    /// <summary>机台连接池参数（等价 wph.datasource.*）。</summary>
+    public WphDataSourceOptions Datasource { get; set; } = new();
+
+    /// <summary>trace 相关开关（等价 wph.trace.*）。</summary>
+    public WphTraceOptions Trace { get; set; } = new();
+
+    /// <summary>初始机台清单（等价 wph.datasource.machines）。</summary>
+    public List<MachineConfig> Machines { get; set; } = new();
+}
+
+public class WphDataSourceOptions
+{
+    public int MaximumPoolSize { get; set; } = 6;
+    public int MinimumIdle { get; set; } = 1;
+    public long ConnectionTimeoutMs { get; set; } = 10000;
+    public long IdleTimeoutMs { get; set; } = 60000;
+    public int ProbeTimeoutSeconds { get; set; } = 3;
+    public long ProbeInitialDelayMs { get; set; } = 5000;
+    public long ProbeIntervalMs { get; set; } = 60000;
+}
+
+public class WphTraceOptions
+{
+    /// <summary>
+    /// 等价 wph.trace.clean-getinfo-attributes，默认 false。
+    /// 开启后 /api/spans/trace/{traceId} 会执行表级删除：attributes LIKE '%getInfo%'。
+    /// </summary>
+    public bool CleanGetInfoAttributes { get; set; }
+}
+
+/// <summary>
+/// 等价 com.wph.tool.config.ds.MachineConfig（字段顺序与 Java 保持一致）。
+/// </summary>
+public class MachineConfig
+{
+    public string? Key { get; set; }
+    public string? Name { get; set; }
+    public string? Host { get; set; }
+    public string Port { get; set; } = "5432";
+    public string DbName { get; set; } = "bfi200";
+    public string Username { get; set; } = "postgres";
+    public string? Password { get; set; }
+    public string? Remark { get; set; }
+    public string Status { get; set; } = "unknown";
+    public string? LastTestAt { get; set; }
+
+    /// <summary>等价 MachineConfig#jdbcUrl()，仅用于展示与日志（不参与 .NET 实际连接）。</summary>
+    public string JdbcUrl()
+    {
+        return $"jdbc:postgresql://{Host}:{Port}/{DbName}?currentSchema=public&ApplicationName=wphTool";
+    }
+
+    public MachineConfig Copy()
+    {
+        return new MachineConfig
+        {
+            Key = Key,
+            Name = Name,
+            Host = Host,
+            Port = Port,
+            DbName = DbName,
+            Username = Username,
+            Password = Password,
+            Remark = Remark,
+            Status = Status,
+            LastTestAt = LastTestAt
+        };
+    }
+
+    /// <summary>对外输出用：密码不回显。</summary>
+    public MachineConfig Masked()
+    {
+        var c = Copy();
+        c.Password = null;
+        return c;
+    }
+}
+
+/// <summary>等价 MachineConfigService.PersistModel。</summary>
+public class PersistModel
+{
+    public string? CurrentMachine { get; set; }
+    public List<MachineConfig> Machines { get; set; } = new();
+}
+
+/// <summary>等价 MachineConfigService.ProbeResult。</summary>
+public class ProbeResult
+{
+    public bool Ok { get; set; }
+    public string? Message { get; set; }
+    public long ElapsedMs { get; set; }
+}

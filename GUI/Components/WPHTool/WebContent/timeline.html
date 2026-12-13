@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title> Timeline</title>
+<style>
+body { font-family: Arial; padding:20px;}
+.row { position:relative; height:36px; margin-bottom:8px;}
+.label { position:absolute; left:0; width:360px; font-size:12px;}
+.bar {
+  position:absolute;
+  height:20px;
+  top:8px;
+  background:#4CAF50;
+  border-radius:4px;
+}
+.tick {
+  position:absolute;
+  top:6px;
+  width:2px;
+  height:24px;
+  background:red;
+}
+.grid { position:absolute; top:0; bottom:0; width:1px; background:#eee;}
+.time { position:absolute; top:-16px; font-size:10px; color:#888;}
+</style>
+</head>
+<body>
+
+    <div id="chart" style="position:relative"></div>
+
+<script src="./js/host.js"></script>
+<script>
+const params = getUrlParams();
+// wphHost 兜底：URL 未携带或为空时使用空串（同源相对路径，与 wph.html 中 wphHost 默认值保持一致）
+// 注意：js/host.js 已声明全局 const wphHost，此处必须换名，避免重复声明导致脚本整体报错
+const pageHost = (params.wphHost && params.wphHost.trim()) ? params.wphHost.trim() : '';
+const url = pageHost + "/api/spans/timeline?traceId="+params.traceId;
+const size = params.size;
+
+fetch(url)
+  .then(res => {
+    if (!res.ok) {
+      throw new Error("HTTP 状态码 " + res.status + (res.statusText ? " " + res.statusText : "") + "，请求地址 " + url);
+    }
+    return res.json().catch(e => {
+      throw new Error("响应内容不是合法 JSON，请求地址 " + url + "，解析原因 " + (e && e.message ? e.message : e));
+    });
+  })
+  .then(tasks => render(tasks.data))
+  .catch(err => {
+    document.body.innerHTML += "<p style='color:red'>加载失败：" + (err && err.message ? err.message : err) + "</p>";
+  });
+
+
+
+function getUrlParams() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const params = {};
+
+    // 遍历所有参数
+    urlParams.forEach((value, key) => {
+        params[key] = value;
+    });
+
+    return params;
+}
+
+
+
+
+function render(tasks) {
+   tasks.forEach((t,i)=>{
+    if(t.end - t.start >120*60*1000){
+      // 超长任务（>2h）按零时长处理，避免出现负宽度条带
+      t.end=t.start;
+    
+    }
+   })
+  console.log("tasks"+size)
+
+  const min = Math.min(...tasks.map(t=>t.start));
+  const max = Math.max(...tasks.map(t=>t.end));
+  // 防除零/负跨度：超长任务被裁为零时长后可能出现 max <= min
+  const total = (max - min) > 0 ? (max - min) : 1;
+
+  const labelW = 360;
+  const width = total/(size|100) ;
+  const chart = document.getElementById("chart");
+  const c=total/10000
+  // time grid
+  for(let i=0;i<=c;i++){
+    const x = labelW + width*i/c;
+    const g = document.createElement("div");
+    g.className="grid";
+    g.style.left=x+"px";
+    chart.appendChild(g);
+
+    const t = document.createElement("div");
+    t.className="time";
+    t.style.left=x+"px";
+    t.innerText = Math.round((total*i/c)/1000)+"s";
+    chart.appendChild(t);
+  }
+
+  tasks.forEach((t,i)=>{
+        var attr ={};
+      try{
+        attr = JSON.parse(t.attributes || '{}')
+      }catch(e){
+
+      }
+    if((t.taskName+" "+(attr.name || '')) == 'use_stage getInfo'){
+      return;
+    }
+    const row = document.createElement("div");
+    row.className="row";
+
+    const label = document.createElement("div");
+    label.className="label";
+    label.innerText = t.taskName;
+    row.appendChild(label);
+
+
+    const l = labelW + ((t.start - min) / total) * width;
+    const w = ((t.end - t.start) / total) * width;
+    const duration = t.end - t.start;
+
+    if (w < 3) {
+      // 超短任务：用 tick + 文字
+      const tick = document.createElement("div");
+      tick.className="tick";
+      tick.style.left = l + "px";
+      row.appendChild(tick);
+  
+    
+
+      const text = document.createElement("div");
+      text.style.position = "absolute";
+      text.style.left = (l + 6) + "px";
+      text.style.top = "6px";
+      text.style.fontSize = "11px";
+      text.style.color = "#333";
+      text.style.width = "360px";
+
+      text.innerText = duration + "ms " +t.taskName+" "+(attr.name || '');
+      row.appendChild(text);
+
+    } else {
+      // 正常任务：bar + 文字
+      const bar = document.createElement("div");
+      bar.className="bar";
+      bar.style.left = l + "px";
+      bar.style.width = w + "px";
+      const text = document.createElement("div");
+      text.style.position = "absolute";
+      text.style.left = (l + 6) + "px";
+      text.style.top = "10px";
+      text.style.fontSize = "11px";
+      text.style.color = "#000";
+      text.style.width = "360px";
+
+      text.innerText = duration + "ms " +t.taskName+" "+(attr.name || '');
+
+      row.appendChild(bar);
+      row.appendChild(text);
+    }
+
+    chart.appendChild(row);
+  });
+}
+</script>
+
+</body>
+</html>
