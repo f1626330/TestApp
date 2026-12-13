@@ -7,4 +7,5 @@
     <system:String x:Key="Optics">Optics</system:String>
     <system:String x:Key="Camera">Camera</system:String>
     <system:String x:Key="Configuration">Configuration</system:String>
+    <system:String x:Key="CheckSwaths">Check Swaths</system:String>    
 </ResourceDictionary>

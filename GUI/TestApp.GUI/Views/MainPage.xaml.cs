@@ -41,11 +41,11 @@ namespace TestApp.GUI.Views
                                     .FirstOrDefault(a => a.Key == "Product")?.Value;
             Title = string.IsNullOrWhiteSpace(appTitle) ? System.IO.Path.GetFileNameWithoutExtension(assembly.Location) : appTitle;
 
-            var version = assembly.GetName().Version;
-            if (version != null)
-            {
-                Title += string.Format($" V{version.Major}.{version.Minor}.{version.Build}.{version.Revision:D4}");
-            }
+            //var version = assembly.GetName().Version;
+            //if (version != null)
+            //{
+            //    Title += string.Format($" V{version.Major}.{version.Minor}.{version.Build}.{version.Revision:D4}");
+            //}
         }
 
         private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

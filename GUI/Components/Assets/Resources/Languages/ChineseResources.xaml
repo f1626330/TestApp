@@ -6,5 +6,6 @@
     <system:String x:Key="Script">脚本</system:String>
     <system:String x:Key="Optics">光学</system:String>
     <system:String x:Key="Camera">相机</system:String>
-    <system:String x:Key="Configuration">配置</system:String> 
+    <system:String x:Key="Configuration">配置</system:String>
+    <system:String x:Key="CheckSwaths">检查扫描路径</system:String>
 </ResourceDictionary>

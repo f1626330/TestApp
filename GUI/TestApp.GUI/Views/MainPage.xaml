@@ -172,7 +172,7 @@
                         </ListBox>
                         <ContentControl
                             Grid.Column="1"
-                            Margin="20,0,0,0"
+                            Margin="20,20,20,20"
                             regions:RegionManager.RegionName="ContentRegion" />
                     </Grid>
                 </Grid>

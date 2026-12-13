@@ -1,0 +1,797 @@
+<UserControl x:Class="CheckScanningSwath.Views.SwathView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:prism="http://prismlibrary.com/"
+             xmlns:models="clr-namespace:CheckScanningSwath.Models"
+             xmlns:local="clr-namespace:CheckScanningSwath.Views"
+             prism:ViewModelLocator.AutoWireViewModel="True"
+             mc:Ignorable="d"
+             d:DesignHeight="700" d:DesignWidth="960">
+
+    <!-- ============================================ -->
+    <!-- DESIGN SYSTEM RESOURCES                      -->
+    <!-- ============================================ -->
+    <UserControl.Resources>
+        <!-- Converters -->
+        <local:BitmapToImageSourceConverter x:Key="BitmapToImageSourceConverter"/>
+        <local:FeedbackColorConverter x:Key="FeedbackColorConverter"/>
+        <local:NotEmptyToVisibilityConverter x:Key="NotEmptyToVis"/>
+        <local:BoolToGridLengthConverter x:Key="BoolToGridLengthConverter"/>
+
+        <!-- Color Brushes -->
+        <SolidColorBrush x:Key="BgRoot" Color="#0C0E12"/>
+        <SolidColorBrush x:Key="BgSurface" Color="#151820"/>
+        <SolidColorBrush x:Key="BgElevated" Color="#1C202A"/>
+        <SolidColorBrush x:Key="BgCanvas" Color="#111318"/>
+        <SolidColorBrush x:Key="BgInput" Color="#0D0F14"/>
+        <SolidColorBrush x:Key="BorderDefault" Color="#262A33"/>
+        <SolidColorBrush x:Key="BorderEmphasis" Color="#3A3F4B"/>
+        <SolidColorBrush x:Key="TextPrimary" Color="#E4E7EC"/>
+        <SolidColorBrush x:Key="TextSecondary" Color="#8B92A0"/>
+        <SolidColorBrush x:Key="TextTertiary" Color="#555B68"/>
+        <SolidColorBrush x:Key="AccentBlue" Color="#4A9EFF"/>
+        <SolidColorBrush x:Key="AccentBlueHover" Color="#6BB5FF"/>
+        <SolidColorBrush x:Key="AccentGreen" Color="#3FB950"/>
+        <SolidColorBrush x:Key="AccentGreenHover" Color="#56D364"/>
+        <SolidColorBrush x:Key="AccentRed" Color="#F85149"/>
+        <SolidColorBrush x:Key="AccentAmber" Color="#D29922"/>
+        <SolidColorBrush x:Key="SurfaceHover" Color="#1E2330"/>
+
+        <!-- Typography Styles -->
+        <Style x:Key="PageTitleStyle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="20"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+        </Style>
+        <Style x:Key="SectionHeaderStyle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+        </Style>
+        <Style x:Key="BodyStyle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+        </Style>
+        <Style x:Key="CaptionStyle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{StaticResource TextSecondary}"/>
+        </Style>
+        <Style x:Key="FinePrintStyle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="Foreground" Value="{StaticResource TextTertiary}"/>
+        </Style>
+        <Style x:Key="MonoStyle" TargetType="TextBox">
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+            <Setter Property="Background" Value="{StaticResource BgInput}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderDefault}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CaretBrush" Value="{StaticResource AccentBlue}"/>
+        </Style>
+
+        <!-- Button Styles -->
+        <Style x:Key="BaseButtonStyle" TargetType="Button">
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="14,6"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+            <Setter Property="Background" Value="{StaticResource BorderDefault}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              RecognizesAccessKey="True"
+                                              TextBlock.Foreground="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#323844"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#1E2330"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="PrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButtonStyle}">
+            <Setter Property="Background" Value="{StaticResource AccentBlue}"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource AccentBlueHover}"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#3A8EE0"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="SuccessButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButtonStyle}">
+            <Setter Property="Background" Value="{StaticResource AccentGreen}"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource AccentGreenHover}"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#2EA040"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="DangerButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButtonStyle}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource AccentRed}"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#22F85149"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="GhostButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButtonStyle}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource AccentBlue}"/>
+            <Setter Property="Padding" Value="8,4"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#1A4A9EFF"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="IconButtonStyle" TargetType="Button">
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="MinWidth" Value="52"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource TextSecondary}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderDefault}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource SurfaceHover}"/>
+                    <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- TextBox Style -->
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="{StaticResource BgInput}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderDefault}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CaretBrush" Value="{StaticResource AccentBlue}"/>
+            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+
+        <!-- ScrollViewer Style -->
+        <Style TargetType="ScrollViewer">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+
+        <!-- BooleanToVisibilityConverter -->
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </UserControl.Resources>
+
+    <Grid Background="{StaticResource BgRoot}">
+
+        <!-- ============================================ -->
+        <!-- HOME VIEW — Recipe Library                   -->
+        <!-- ============================================ -->
+        <Grid Visibility="{Binding HomeVisible}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Border Grid.Row="0" Background="{StaticResource BgSurface}"
+                    BorderBrush="{StaticResource BorderDefault}" BorderThickness="0,0,0,1"
+                    Padding="20,14">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Swath Scan Paths" Style="{StaticResource PageTitleStyle}"/>
+                    </StackPanel>
+                    <Button Content="+ New Recipe" Command="{Binding NewRecipeCommand}"
+                            HorizontalAlignment="Right" VerticalAlignment="Center"
+                            MinWidth="120" Height="32" FontSize="13"
+                            Background="{StaticResource AccentAmber}"
+                            Foreground="#0C0E12" BorderThickness="0"
+                            Cursor="Hand">
+                        <Button.Resources>
+                            <Style TargetType="Border">
+                                <Setter Property="CornerRadius" Value="4"/>
+                            </Style>
+                        </Button.Resources>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- Content: History list or empty state -->
+            <Grid Grid.Row="1" Margin="20,16">
+                <!-- Empty state (shown when no records) -->
+                <Grid Visibility="{Binding HistoryRecords.Count, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}">
+                    <!-- handled by fallback; actual empty check via StatusText in ViewModel -->
+                </Grid>
+
+                <!-- History list -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding HistoryRecords}"
+                                  Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Vertical"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type models:SwathHistoryRecord}">
+                                <Border Background="{StaticResource BgSurface}"
+                                        BorderBrush="{StaticResource BorderDefault}"
+                                        BorderThickness="1" CornerRadius="6"
+                                        Margin="0,0,0,8" Padding="16,14"
+                                        Cursor="Hand"
+                                        MouseLeftButtonDown="HistoryItem_Click"
+                                        Tag="{Binding}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- Left: info -->
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}"
+                                                       FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{StaticResource TextPrimary}"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                                <Border Background="#1A4A9EFF"
+                                                        CornerRadius="10"
+                                                        Padding="8,2" Margin="0,0,8,0">
+                                                    <TextBlock FontSize="11" Foreground="{StaticResource AccentBlue}">
+                                                        <Run Text="{Binding WaferSize}"/><Run Text="mm"/>
+                                                    </TextBlock>
+                                                </Border>
+                                                <TextBlock Text="{Binding CreatedAt, StringFormat={}{0:yyyy-MM-dd HH:mm}}"
+                                                           Style="{StaticResource CaptionStyle}"
+                                                           VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </StackPanel>
+
+                                        <!-- Right: action buttons -->
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal"
+                                                    VerticalAlignment="Center">
+                                            <Button Style="{StaticResource IconButtonStyle}"
+                                                    ToolTip="Rename"
+                                                    Command="{Binding DataContext.RenameHistoryCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}">
+                                                <TextBlock Text="Edit" FontSize="12"
+                                                           Foreground="{StaticResource TextSecondary}"/>
+                                            </Button>
+                                            <Button Style="{StaticResource IconButtonStyle}"
+                                                    ToolTip="Delete" Margin="6,0,0,0"
+                                                    BorderBrush="#33F85149"
+                                                    Command="{Binding DataContext.DeleteHistoryCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}">
+                                                <TextBlock Text="Delete" FontSize="12"
+                                                           Foreground="{StaticResource AccentRed}"/>
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <!-- Empty state overlay -->
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Visibility="Collapsed">
+                    <!-- Shown conditionally; currently hidden since ViewModel manages StatusText -->
+                    <TextBlock Text="No recipes yet" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextSecondary}"
+                               HorizontalAlignment="Center"/>
+                    <TextBlock Text="Create your first swath recipe to get started"
+                               Style="{StaticResource CaptionStyle}"
+                               HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Footer -->
+            <Border Grid.Row="2" Background="{StaticResource BgSurface}"
+                    BorderBrush="{StaticResource BorderDefault}" BorderThickness="0,1,0,0"
+                    Padding="20,6">
+                <Grid>
+                    <TextBlock Style="{StaticResource FinePrintStyle}"
+                               VerticalAlignment="Center"
+                               Text="BFI Toolbox"/>
+                    <TextBlock Text="{Binding StatusText}"
+                               Style="{StaticResource FinePrintStyle}"
+                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ============================================ -->
+        <!-- EDITOR VIEW — JSON Workspace                 -->
+        <!-- ============================================ -->
+        <Grid Visibility="{Binding EditorVisible}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Border Grid.Row="0" Background="{StaticResource BgSurface}"
+                    BorderBrush="{StaticResource BorderDefault}" BorderThickness="0,0,0,1"
+                    Padding="16,10">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="← Back" Command="{Binding BackToHomeCommand}"
+                                Style="{StaticResource GhostButtonStyle}"/>
+                        <TextBlock Text="Paste Recipe JSON"
+                                   Style="{StaticResource SectionHeaderStyle}"
+                                   VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                                VerticalAlignment="Center">
+                        <Button Content="Format" Command="{Binding FormatJsonCommand}"
+                                Width="72" Height="30" FontSize="12"
+                                Background="{StaticResource AccentAmber}"
+                                Foreground="#0C0E12" BorderThickness="0"
+                                Cursor="Hand" Margin="0,0,8,0">
+                            <Button.Resources>
+                                <Style TargetType="Border">
+                                    <Setter Property="CornerRadius" Value="4"/>
+                                </Style>
+                            </Button.Resources>
+                        </Button>
+                        <Button Content="Generate" Command="{Binding GenerateCommand}"
+                                Width="90" Height="30" FontSize="12"
+                                Background="{StaticResource AccentAmber}"
+                                Foreground="#0C0E12" BorderThickness="0"
+                                Cursor="Hand">
+                            <Button.Resources>
+                                <Style TargetType="Border">
+                                    <Setter Property="CornerRadius" Value="4"/>
+                                </Style>
+                            </Button.Resources>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Editor body: single text area with feedback bar -->
+            <Grid Grid.Row="1" Margin="16,12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- JSON text input -->
+                <TextBox Grid.Row="0"
+                         Text="{Binding JsonEditorText, UpdateSourceTrigger=PropertyChanged}"
+                         AcceptsReturn="True" AcceptsTab="True"
+                         VerticalScrollBarVisibility="Auto"
+                         HorizontalScrollBarVisibility="Auto"
+                         FontFamily="Consolas" FontSize="13"
+                         Foreground="{StaticResource TextPrimary}"
+                         Background="{StaticResource BgInput}"
+                         BorderBrush="{StaticResource BorderDefault}"
+                         BorderThickness="1"
+                         Padding="14,12"
+                         TextWrapping="NoWrap"
+                         SpellCheck.IsEnabled="False"
+                         SelectionBrush="#334A9EFF"/>
+
+                <!-- Feedback bar -->
+                <Border Grid.Row="1" Margin="0,6,0,0"
+                        Padding="10,5" CornerRadius="4"
+                        Background="{StaticResource BgSurface}"
+                        Visibility="{Binding JsonEditorFeedback, Converter={StaticResource NotEmptyToVis}, FallbackValue=Collapsed}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="×" FontSize="16" FontWeight="Bold" Margin="0,-1,6,0"
+                                   Foreground="{Binding JsonEditorFeedbackType, Converter={StaticResource FeedbackColorConverter}}"/>
+                        <TextBlock Text="{Binding JsonEditorFeedback}"
+                                   FontSize="12"
+                                   Foreground="{Binding JsonEditorFeedbackType, Converter={StaticResource FeedbackColorConverter}}"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- ============================================ -->
+        <!-- CANVAS VIEW — Visualization Dashboard         -->
+        <!-- ============================================ -->
+        <Grid x:Name="SwathCanvasRoot" Visibility="{Binding CanvasVisible}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Toolbar -->
+            <Border Grid.Row="0" Background="{StaticResource BgSurface}"
+                    BorderBrush="{StaticResource BorderDefault}" BorderThickness="0,0,0,1"
+                    Padding="14,8">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="← Back" Command="{Binding BackToHomeCommand}"
+                                Style="{StaticResource GhostButtonStyle}"/>
+                        <TextBlock Text="Swath Visualization"
+                                   Style="{StaticResource SectionHeaderStyle}"
+                                   VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    </StackPanel>
+
+                    <!-- Toolbar actions -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                                VerticalAlignment="Center">
+                        <TextBlock Text="Scroll=Zoom  Drag=Pan  DoubleClick=Fit"
+                                   Style="{StaticResource FinePrintStyle}"
+                                   VerticalAlignment="Center" Margin="0,0,12,0"
+                                   Foreground="{StaticResource TextTertiary}"/>
+                        <Button Content="JSON Panel"
+                                Command="{Binding ToggleEditPanelCommand}"
+                                Width="90" Height="28" FontSize="11"
+                                Background="{StaticResource BorderDefault}"
+                                Foreground="{StaticResource TextSecondary}"
+                                BorderThickness="0" Cursor="Hand">
+                            <Button.Resources>
+                                <Style TargetType="Border">
+                                    <Setter Property="CornerRadius" Value="4"/>
+                                </Style>
+                            </Button.Resources>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Main area: Canvas + optional Side Panel -->
+            <Grid Grid.Row="2" Background="{StaticResource BgCanvas}" x:Name="SwathCanvasContainer">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition x:Name="SidePanelColumn" Width="0"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Canvas area -->
+                <Grid Grid.Column="0" ClipToBounds="True">
+                    <Image x:Name="SwathImage"
+                           Source="{Binding BitmapSource, Converter={StaticResource BitmapToImageSourceConverter}}"
+                           Stretch="None"
+                           MouseWheel="Canvas_MouseWheel"
+                           MouseLeftButtonDown="Canvas_MouseDown"
+                           MouseMove="Canvas_MouseMove"
+                           MouseLeftButtonUp="Canvas_MouseUp"/>
+                </Grid>
+
+                <!-- GridSplitter for side panel -->
+                <GridSplitter Grid.Column="1" Width="4"
+                              x:Name="PanelSplitter"
+                              Background="Transparent"
+                              VerticalAlignment="Stretch"
+                              HorizontalAlignment="Stretch"
+                              Visibility="{Binding PanelVisible}"
+                              Cursor="SizeWE"
+                              DragCompleted="PanelSplitter_DragCompleted"/>
+
+                <!-- Side Panel -->
+                <Border Grid.Column="2"
+                        Visibility="{Binding PanelVisible}"
+                        Background="{StaticResource BgCanvas}"
+                        BorderBrush="{StaticResource BorderDefault}"
+                        BorderThickness="1,0,0,0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Panel header -->
+                        <Border Grid.Row="0"
+                                Background="{StaticResource BgCanvas}"
+                                BorderBrush="{StaticResource BorderDefault}"
+                                BorderThickness="0,0,0,1"
+                                Padding="12,8">
+                            <Grid>
+                                <TextBlock Text="Recipe JSON"
+                                           FontSize="13" FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextPrimary}"
+                                           VerticalAlignment="Center"/>
+                                <Button Content="✕"
+                                        Command="{Binding CloseEditPanelCommand}"
+                                        Width="24" Height="24"
+                                        Background="Transparent"
+                                        Foreground="{StaticResource TextSecondary}"
+                                        BorderThickness="0" FontSize="14"
+                                        Cursor="Hand"
+                                        HorizontalAlignment="Right"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Search bar -->
+                        <Border Grid.Row="1"
+                                Background="{StaticResource BgCanvas}"
+                                BorderBrush="{StaticResource BorderDefault}"
+                                BorderThickness="0,0,0,1"
+                                Padding="10,6">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0"
+                                         x:Name="PanelSearchInput"
+                                         Text="{Binding PanelSearchTerm, UpdateSourceTrigger=PropertyChanged}"
+                                         PreviewKeyDown="PanelSearchInput_KeyDown"
+                                         FontSize="11" Padding="6,3"
+                                         Background="{StaticResource BgCanvas}"
+                                         Foreground="{StaticResource TextPrimary}"
+                                         BorderBrush="{StaticResource BorderDefault}"
+                                         BorderThickness="1"
+                                         VerticalContentAlignment="Center"/>
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding PanelSearchCount}"
+                                           Foreground="{StaticResource TextSecondary}"
+                                           FontSize="10"
+                                           VerticalAlignment="Center"
+                                           Margin="6,0" MinWidth="28"/>
+                                <Button Grid.Column="2"
+                                        Content="◀"
+                                        Command="{Binding PanelSearchPrevCommand}"
+                                        Width="24" Height="22" FontSize="9"
+                                        Background="Transparent"
+                                        Foreground="{StaticResource TextSecondary}"
+                                        BorderBrush="{StaticResource BorderDefault}"
+                                        BorderThickness="1"
+                                        Cursor="Hand" Padding="0"
+                                        ToolTip="Previous (Shift+Enter)"/>
+                                <Button Grid.Column="3"
+                                        Content="▶"
+                                        Command="{Binding PanelSearchNextCommand}"
+                                        Width="24" Height="22" FontSize="9"
+                                        Background="Transparent"
+                                        Foreground="{StaticResource TextSecondary}"
+                                        BorderBrush="{StaticResource BorderDefault}"
+                                        BorderThickness="1"
+                                        Cursor="Hand" Padding="0"
+                                        Margin="2,0,0,0"
+                                        ToolTip="Next (Enter)"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- JSON textarea -->
+                        <TextBox Grid.Row="2"
+                                 x:Name="PanelTextarea"
+                                 Text="{Binding PanelJsonText, UpdateSourceTrigger=PropertyChanged}"
+                                 AcceptsReturn="True" AcceptsTab="True"
+                                 VerticalScrollBarVisibility="Auto"
+                                 HorizontalScrollBarVisibility="Auto"
+                                 FontFamily="Consolas" FontSize="11"
+                                 Foreground="{StaticResource TextPrimary}"
+                                 Background="{StaticResource BgCanvas}"
+                                 BorderThickness="0" Padding="10"
+                                 TextWrapping="NoWrap"
+                                 SpellCheck.IsEnabled="False"
+                                 SelectionBrush="#804A9EFF" SelectionOpacity="1.0"
+                                 PreviewKeyDown="PanelTextarea_KeyDown"/>
+
+                        <!-- Feedback -->
+                        <Border Grid.Row="3"
+                                Margin="10,6" Padding="8,4"
+                                CornerRadius="3"
+                                Background="{StaticResource BgCanvas}"
+                                Visibility="{Binding PanelFeedback, Converter={StaticResource NotEmptyToVis}, FallbackValue=Collapsed}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="×" FontSize="14" FontWeight="Bold" Margin="0,-1,5,0"
+                                           Foreground="{Binding PanelFeedbackType, Converter={StaticResource FeedbackColorConverter}}"/>
+                                <TextBlock Text="{Binding PanelFeedback}"
+                                           FontSize="11"
+                                           Foreground="{Binding PanelFeedbackType, Converter={StaticResource FeedbackColorConverter}}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Action buttons -->
+                        <StackPanel Grid.Row="4"
+                                    Orientation="Horizontal"
+                                    Margin="10,0,10,10">
+                            <Button Content="Format"
+                                    Command="{Binding FormatPanelJsonCommand}"
+                                    Width="68" Height="28" FontSize="11"
+                                    Background="{StaticResource AccentAmber}"
+                                    Foreground="#0C0E12"
+                                    BorderThickness="0" Cursor="Hand"
+                                    Margin="0,0,6,0">
+                                <Button.Resources>
+                                    <Style TargetType="Border">
+                                        <Setter Property="CornerRadius" Value="4"/>
+                                    </Style>
+                                </Button.Resources>
+                            </Button>
+                            <Button Content="Update"
+                                    Command="{Binding GenerateFromPanelCommand}"
+                                    Width="76" Height="28" FontSize="11"
+                                    Background="{StaticResource AccentAmber}"
+                                    Foreground="#0C0E12"
+                                    BorderThickness="0" Cursor="Hand"
+                                    Margin="6,0,0,0">
+                                <Button.Resources>
+                                    <Style TargetType="Border">
+                                        <Setter Property="CornerRadius" Value="4"/>
+                                    </Style>
+                                </Button.Resources>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- Status bar -->
+            <Border Grid.Row="3" Background="{StaticResource BgSurface}"
+                    BorderBrush="{StaticResource BorderDefault}" BorderThickness="0,1,0,0"
+                    Padding="14,4" Height="28">
+                <Grid>
+                    <TextBlock Style="{StaticResource FinePrintStyle}"
+                               Text="{Binding StatusText}"
+                               VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ============================================ -->
+        <!-- RENAME MODAL OVERLAY                         -->
+        <!-- ============================================ -->
+        <Grid Visibility="{Binding RenameVisible}"
+              Background="#B0000000">
+            <Border Background="{StaticResource BgElevated}"
+                    CornerRadius="8"
+                    Width="360" Padding="24"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    BorderBrush="{StaticResource BorderEmphasis}" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock Text="Rename Recipe"
+                               FontSize="15" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimary}"
+                               Margin="0,0,0,14"/>
+                    <TextBox x:Name="RenameInputBox"
+                             Text="{Binding RenameInput, UpdateSourceTrigger=PropertyChanged}"
+                             FontSize="13" Padding="10,7"
+                             Background="{StaticResource BgInput}"
+                             Foreground="{StaticResource TextPrimary}"
+                             BorderBrush="{StaticResource BorderDefault}"
+                             BorderThickness="1" CaretBrush="{StaticResource AccentBlue}"
+                             PreviewKeyDown="RenameInput_KeyDown"/>
+                    <TextBlock Text="{Binding RenameError}"
+                               Foreground="{StaticResource AccentRed}"
+                               FontSize="11" Margin="0,6,0,0"
+                               MinHeight="16"/>
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                Margin="0,14,0,0">
+                        <Button Content="Cancel"
+                                Command="{Binding CancelRenameCommand}"
+                                Width="72" Height="30"
+                                Background="Transparent"
+                                Foreground="{StaticResource TextSecondary}"
+                                BorderBrush="{StaticResource BorderDefault}"
+                                BorderThickness="1"
+                                FontSize="12" Cursor="Hand"
+                                Margin="0,0,8,0">
+                            <Button.Resources>
+                                <Style TargetType="Border">
+                                    <Setter Property="CornerRadius" Value="4"/>
+                                </Style>
+                            </Button.Resources>
+                        </Button>
+                        <Button Content="Rename"
+                                Command="{Binding ConfirmRenameCommand}"
+                                Width="80" Height="30" FontSize="12"
+                                Background="{StaticResource AccentAmber}"
+                                Foreground="#0C0E12" BorderThickness="0"
+                                Cursor="Hand">
+                            <Button.Resources>
+                                <Style TargetType="Border">
+                                    <Setter Property="CornerRadius" Value="4"/>
+                                </Style>
+                            </Button.Resources>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ============================================ -->
+        <!-- DELETE CONFIRM MODAL                        -->
+        <!-- ============================================ -->
+        <Grid Visibility="{Binding DeleteConfirmVisible}"
+              Background="#B0000000">
+            <Border Background="{StaticResource BgElevated}"
+                    CornerRadius="8"
+                    Width="380" Padding="24"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    BorderBrush="{StaticResource BorderEmphasis}" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock Text="Confirm Delete"
+                               FontSize="15" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimary}"
+                               Margin="0,0,0,10"/>
+                    <TextBlock Text="{Binding DeleteConfirmMessage, Mode=OneWay}"
+                               FontSize="13"
+                               Foreground="{StaticResource TextSecondary}"
+                               TextWrapping="Wrap" Margin="0,0,0,18"/>
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Right">
+                        <Button Content="Cancel"
+                                Command="{Binding CancelDeleteCommand}"
+                                Width="72" Height="30"
+                                Background="Transparent"
+                                Foreground="{StaticResource TextSecondary}"
+                                BorderBrush="{StaticResource BorderDefault}"
+                                BorderThickness="1"
+                                FontSize="12" Cursor="Hand"
+                                Margin="0,0,8,0">
+                            <Button.Resources>
+                                <Style TargetType="Border">
+                                    <Setter Property="CornerRadius" Value="4"/>
+                                </Style>
+                            </Button.Resources>
+                        </Button>
+                        <Button Content="Delete"
+                                Command="{Binding ConfirmDeleteCommand}"
+                                Width="80" Height="30" FontSize="12"
+                                Background="{StaticResource AccentRed}"
+                                Foreground="#FFFFFF" BorderThickness="0"
+                                Cursor="Hand">
+                            <Button.Resources>
+                                <Style TargetType="Border">
+                                    <Setter Property="CornerRadius" Value="4"/>
+                                </Style>
+                            </Button.Resources>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+    </Grid>
+</UserControl>

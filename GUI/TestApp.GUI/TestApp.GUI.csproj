@@ -6,7 +6,7 @@
 		<RootNamespace>Findy.TestApp.GUI</RootNamespace>
         <UseWPF>true</UseWPF>
 		<ImplicitUsings>enable</ImplicitUsings>
-		<Product>TestApp</Product>
+		<Product>BFI Toolkits</Product>
 		<Copyright>© 2026 Findy</Copyright>
 		<WindowsPackageType>None</WindowsPackageType>
 		<Platforms>x64</Platforms>
