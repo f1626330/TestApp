@@ -1229,7 +1229,6 @@
     <script src="./js/vue.js"></script>
     <script src="./js/index.js"></script>
     <script src="./spec/spec.js"></script>
-    <!-- 功能开关已迁移至后端配置 Wph:Features:*，页面启动时从 /api/config/features 拉取 -->
     <script>
 
         // 注册Element UI组件
@@ -1457,8 +1456,6 @@
                     totalSpans: 0,
                     searchStats: null,
                     wphHost: '',
-                    // ===== 功能开关（唯一来源：后端配置 Wph:Features:*，经 /api/config/features 下发）=====
-                    // 初始 false，mounted 时拉取后端配置覆盖；接口失败/字段非严格 true 一律保持 false（fail-closed）
                     featureTimeline: false,
                     exporting: false,
                     // ===== 机台数据源切换 =====

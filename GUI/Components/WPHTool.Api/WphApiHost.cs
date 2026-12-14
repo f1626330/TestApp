@@ -28,12 +28,6 @@ namespace PMI.WPHTool.Api;
 /// </summary>
 public static class WphApiHost
 {
-    /// <summary>Seed file embedded by PMI.WPHTool.Api.csproj (LogicalName set explicitly).</summary>
-    private const string DefaultConfigResource = "PMI.WPHTool.Api.config.wph-machines.json";
-
-    /// <summary>Same default as the standalone service (WphOptions.ConfigFile).</summary>
-    private const string DefaultConfigFile = "config/wph-machines.json";
-
     /// <summary>
     /// Registers the controllers, business services and background workers
     /// </summary>
@@ -53,6 +47,8 @@ public static class WphApiHost
                 options.JsonSerializerOptions.Converters.Add(new JavaDateTimeConverter());
             });
 
+        // 统一配置文件的落盘入口：机台增删改写回 wph-settings.json 的 DataSource 节点。
+        services.AddSingleton<WphSettingsStore>();
         services.AddSingleton<MachineConfigService>();
         services.AddScoped<WphRepository>();
         services.AddScoped<WphSpanService>();
@@ -88,7 +84,7 @@ public static class WphApiHost
             app.UseCors();
         }
 
-        EnsureMachineConfigFile(app.Services);
+        EnsureSettingsFile(app.Services);
         app.Services.GetRequiredService<MachineConfigService>().Init();
 
         app.MapControllers();
@@ -101,47 +97,35 @@ public static class WphApiHost
     }
 
     /// <summary>
-    /// The standalone service shipped config/wph-machines.json next to the exe.
-    /// Keep the same runtime layout: seed the file on first run from the
-    /// embedded default so a fresh GUI install still has a machine entry.
+    /// 统一配置文件的兜底释放：wph-settings.json 既是 Options 配置源，也是机台数据源的持久化载体，
+    /// 因此启动时必须确保它存在于宿主目录的 config 下（缺失时用程序集内嵌默认值生成）。
+    ///
+    /// <p>构建体系不复制该文件（避免给宿主工程引入构建变更），文件完全由运行期释放与维护；
+    /// 已存在的现场配置不会被覆盖。
     /// </summary>
-    private static void EnsureMachineConfigFile(IServiceProvider services)
+    private static void EnsureSettingsFile(IServiceProvider services)
     {
         var logger = services.GetService<ILoggerFactory>()?.CreateLogger("PMI.WPHTool.Api");
 
         try
         {
-            var options = services.GetRequiredService<IOptions<WphOptions>>().Value;
-            var configured = string.IsNullOrWhiteSpace(options.ConfigFile)
-                ? DefaultConfigFile
-                : options.ConfigFile;
+            var store = services.GetRequiredService<WphSettingsStore>();
+            var existed = File.Exists(store.FilePath);
 
-            var path = Path.IsPathRooted(configured)
-                ? configured
-                : Path.Combine(AppContext.BaseDirectory, configured);
+            WphSettingsLoader.EnsureSettingsFile(store.BaseDirectory);
 
-            if (File.Exists(path))
-                return;
-
-            var directory = Path.GetDirectoryName(path);
-            if (!string.IsNullOrEmpty(directory))
-                Directory.CreateDirectory(directory);
-
-            using var seed = typeof(WphApiHost).Assembly.GetManifestResourceStream(DefaultConfigResource);
-            if (seed is null)
+            if (existed)
             {
-                logger?.LogWarning("机台配置默认资源缺失: {Resource}", DefaultConfigResource);
-                return;
+                logger?.LogDebug("使用现网配置: {Path}", store.FilePath);
             }
-
-            using var target = File.Create(path);
-            seed.CopyTo(target);
-
-            logger?.LogInformation("已生成机台配置文件: {Path}", path);
+            else
+            {
+                logger?.LogInformation("已生成默认配置: {Path}", store.FilePath);
+            }
         }
         catch (Exception ex)
         {
-            logger?.LogWarning(ex, "机台配置文件初始化失败，将使用内存机台列表");
+            logger?.LogWarning(ex, "配置初始化失败，将使用程序集内嵌默认值");
         }
     }
 }

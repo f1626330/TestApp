@@ -7,9 +7,6 @@ public class WphOptions
 {
     public const string SectionName = "Wph";
 
-    /// <summary>机台配置文件（等价 wph.datasource.config-file）。</summary>
-    public string ConfigFile { get; set; } = "config/wph-machines.json";
-
     /// <summary>默认机台 key（等价 wph.datasource.default-machine）。</summary>
     public string? DefaultMachine { get; set; }
 
@@ -24,8 +21,23 @@ public class WphOptions
 
     /// <summary>页面功能开关（等价 wph.features.*），通过 /api/config/features 下发给前端。</summary>
     public WphFeatureOptions Features { get; set; } = new();
+}
 
-    /// <summary>初始机台清单（等价 wph.datasource.machines）。</summary>
+/// <summary>
+/// wph-settings.json 顶层的 DataSource 节点：机台数据源清单。
+///
+/// <p>该节点取代了原先独立的 config/wph-machines.json，是机台清单的唯一来源与持久化位置；
+/// 运行期的增删改由 <see cref="WphSettingsStore"/> 定点写回同一份 wph-settings.json。
+/// 顶层独立成节（而不是塞进 Wph 下）是为了让"业务数据"与"Options 配置"边界清晰。
+/// </summary>
+public class MachineDataSourceOptions
+{
+    public const string SectionName = "DataSource";
+
+    /// <summary>当前使用的机台 key。</summary>
+    public string? CurrentMachine { get; set; }
+
+    /// <summary>机台列表。</summary>
     public List<MachineConfig> Machines { get; set; } = new();
 }
 
@@ -107,13 +119,6 @@ public class MachineConfig
         c.Password = null;
         return c;
     }
-}
-
-/// <summary>等价 MachineConfigService.PersistModel。</summary>
-public class PersistModel
-{
-    public string? CurrentMachine { get; set; }
-    public List<MachineConfig> Machines { get; set; } = new();
 }
 
 /// <summary>等价 MachineConfigService.ProbeResult。</summary>

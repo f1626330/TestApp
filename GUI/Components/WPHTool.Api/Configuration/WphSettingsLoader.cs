@@ -7,6 +7,11 @@ namespace PMI.WPHTool.Api.Configuration;
 /// <summary>
 /// wph-settings.json 的统一装载入口。
 ///
+/// 该文件是后端唯一的配置文件，两个顶层节点各管一件事：
+///   Wph        —— Options 配置（功能开关、连接池、trace 等，绑定到 WphOptions）；
+///   DataSource —— 机台数据源清单（当前机台 + 机台列表，绑定到 MachineDataSourceOptions）。
+/// 运行期对机台的增删改由 WphSettingsStore 定点写回同一份文件的 DataSource 节点。
+///
 /// 该文件随 PMI.WPHTool.Api 编译为嵌入资源（见 csproj 中显式设置的 LogicalName），
 /// 因此插件内嵌宿主（WPHTool.LocalApiHost）与独立后端服务读到的是同一份默认值，
 /// 不再依赖宿主进程工作目录里是否恰好存在该文件。
@@ -102,7 +107,7 @@ public static class WphSettingsLoader
     }
 
     /// <summary>读取程序集内嵌配置的原始文本；资源缺失或读取失败时返回 null。</summary>
-    private static string? ReadEmbeddedSettingsText()
+    public static string? ReadEmbeddedSettingsText()
     {
         try
         {

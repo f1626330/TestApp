@@ -1,9 +1,5 @@
-using System.IO;
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.Text.Json;
-using System.Text.Encodings.Web;
-using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using PMI.WPHTool.Api.Common;
@@ -23,17 +19,10 @@ public class MachineConfigService
     /// <summary>等价 PlaceholderDataSource.MSG 的语义文案。</summary>
     public const string PlaceholderMessage = "当前未配置机台数据源，请先在【机台管理】中添加并切换机台";
 
-    private static readonly JsonSerializerOptions PersistJsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        PropertyNameCaseInsensitive = true,
-        WriteIndented = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-    };
-
     private readonly ILogger<MachineConfigService> _logger;
     private readonly WphOptions _options;
+    private readonly IConfiguration _configuration;
+    private readonly WphSettingsStore _settingsStore;
     private readonly object _gate = new();
 
     private readonly Dictionary<string, MachineConfig> _registry = new(StringComparer.Ordinal);
@@ -48,9 +37,15 @@ public class MachineConfigService
     private readonly object _probeStartGate = new();
     private Task? _inflightProbe;
 
-    public MachineConfigService(IOptions<WphOptions> options, ILogger<MachineConfigService> logger)
+    public MachineConfigService(
+        IOptions<WphOptions> options,
+        IConfiguration configuration,
+        WphSettingsStore settingsStore,
+        ILogger<MachineConfigService> logger)
     {
         _options = options.Value;
+        _configuration = configuration;
+        _settingsStore = settingsStore;
         _logger = logger;
     }
 
@@ -60,20 +55,7 @@ public class MachineConfigService
 
     public void Init()
     {
-        LoadPersisted();
-
-        if (_registry.Count == 0 && _options.Machines is { Count: > 0 })
-        {
-            foreach (var m in _options.Machines)
-            {
-                var c = m.Copy();
-                if (IsBlank(c.Key))
-                {
-                    c.Key = GenKey(c.Name);
-                }
-                _registry[c.Key!] = c;
-            }
-        }
+        LoadFromConfiguration();
 
         if (_registry.Count == 0)
         {
@@ -553,64 +535,57 @@ public class MachineConfigService
 
     // ------------------------------------------------------------------ 持久化
 
-    private string ConfigPath()
+    /// <summary>
+    /// 从统一配置（wph-settings.json 的 <c>DataSource</c> 节点）载入机台清单与当前机台。
+    ///
+    /// <p>该节点已经过 <see cref="WphSettingsLoader"/> 的完整装载链（嵌入默认值 → 宿主目录
+    /// config/wph-settings.json → 环境变量），所以这里拿到的是最终生效值，
+    /// 现场既能改文件也能用 <c>DataSource__currentMachine</c> 之类的环境变量临时覆盖。
+    /// </summary>
+    private void LoadFromConfiguration()
     {
-        var cfg = string.IsNullOrWhiteSpace(_options.ConfigFile) ? "config/wph-machines.json" : _options.ConfigFile;
-        return Path.IsPathRooted(cfg) ? cfg : Path.Combine(AppContext.BaseDirectory, cfg);
-    }
-
-    private void LoadPersisted()
-    {
-        var path = ConfigPath();
-        if (!File.Exists(path))
-        {
-            _logger.LogInformation("未找到机台配置文件 {Path}，使用 appsettings.json 中的初始配置", path);
-            return;
-        }
         try
         {
-            var model = JsonSerializer.Deserialize<PersistModel>(File.ReadAllText(path), PersistJsonOptions);
-            if (model?.Machines != null)
+            var model = _configuration
+                .GetSection(MachineDataSourceOptions.SectionName)
+                .Get<MachineDataSourceOptions>();
+
+            if (model?.Machines is { Count: > 0 })
             {
                 foreach (var m in model.Machines)
                 {
-                    if (!IsBlank(m.Key))
+                    var c = m.Copy();
+                    if (IsBlank(c.Key))
                     {
-                        _registry[m.Key!] = m;
+                        c.Key = GenKey(c.Name);
                     }
+                    _registry[c.Key!] = c;
                 }
             }
+
             _currentKey = model?.CurrentMachine;
-            _logger.LogInformation("已从 {Path} 载入 {Count} 台机台配置", path, _registry.Count);
+            _logger.LogInformation("已从 {Section} 配置载入 {Count} 台机台，当前机台 {Current}",
+                MachineDataSourceOptions.SectionName, _registry.Count, _currentKey ?? "(未指定)");
         }
         catch (Exception e)
         {
-            _logger.LogWarning("机台配置文件解析失败({Path})，使用 appsettings.json 中的初始配置: {Message}", path, e.Message);
+            _logger.LogWarning("机台数据源配置解析失败，服务将以空配置启动: {Message}", e.Message);
             _registry.Clear();
+            _currentKey = null;
         }
     }
 
+    /// <summary>
+    /// 把内存中的机台清单写回统一配置文件的 <c>DataSource</c> 节点，
+    /// 只做定点更新，同一份文件里的 <c>Wph</c> 等其它节点保持不动。
+    /// </summary>
     private void SavePersisted()
     {
-        var path = ConfigPath();
-        try
+        _settingsStore.SaveDataSource(new MachineDataSourceOptions
         {
-            var dir = Path.GetDirectoryName(path);
-            if (!string.IsNullOrEmpty(dir))
-            {
-                Directory.CreateDirectory(dir);
-            }
-            var model = new PersistModel
-            {
-                CurrentMachine = _currentKey,
-                Machines = _registry.Values.ToList()
-            };
-            File.WriteAllText(path, JsonSerializer.Serialize(model, PersistJsonOptions));
-        }
-        catch (Exception e)
-        {
-            _logger.LogWarning("机台配置持久化失败({Path}): {Message}", path, e.Message);
-        }
+            CurrentMachine = _currentKey,
+            Machines = _registry.Values.ToList()
+        });
     }
 
     private static bool IsBlank(string? s)
