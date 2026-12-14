@@ -43,9 +43,9 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "LogExtractor", "..\GUI\Comp
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "WPHTool", "..\GUI\Components\WPHTool\WPHTool.csproj", "{9F83A73D-E04E-413C-97F9-0187F8D23613}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PMI.WPHTool.Api", "..\GUI\Components\WPHTool.Api\PMI.WPHTool.Api.csproj", "{B6F8B4F1-9E1E-4555-81A1-7231BE0BFC4A}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "WPHTool.Api", "..\GUI\Components\WPHTool.Api\WPHTool.Api.csproj", "{B6F8B4F1-9E1E-4555-81A1-7231BE0BFC4A}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PMI.WPHTool.ApiService", "..\WPHTool.ApiService\PMI.WPHTool.ApiService.csproj", "{EF08D261-73DA-461C-9868-CD83B1829B21}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "WPHTool.ApiService", "..\WPHTool.ApiService\WPHTool.ApiService.csproj", "{EF08D261-73DA-461C-9868-CD83B1829B21}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

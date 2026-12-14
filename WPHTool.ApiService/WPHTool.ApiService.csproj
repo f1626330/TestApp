@@ -10,6 +10,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\GUI\Components\WPHTool.Api\PMI.WPHTool.Api.csproj" />
+    <ProjectReference Include="..\GUI\Components\WPHTool.Api\WPHTool.Api.csproj" />
   </ItemGroup>
 </Project>

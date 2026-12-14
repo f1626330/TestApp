@@ -19,7 +19,7 @@
   <ItemGroup>
     <!-- Web API 与业务逻辑全部位于共享类库 PMI.WPHTool.Api，
          插件只负责 WPF 视图 + 进程内 Kestrel（LocalApiHost）与静态页面。 -->
-    <ProjectReference Include="..\WPHTool.Api\PMI.WPHTool.Api.csproj" />
+    <ProjectReference Include="..\WPHTool.Api\WPHTool.Api.csproj" />
   </ItemGroup>
 
   <ItemGroup>
