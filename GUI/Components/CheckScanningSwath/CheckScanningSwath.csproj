@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
-    <BaseOutputPath>..\..\..\Build\CheckScanningSwath</BaseOutputPath>
+    <BaseOutputPath>..\..\..\Build\ViewPlugins\CheckScanningSwath</BaseOutputPath>
     <Platforms>x64</Platforms>
     <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>

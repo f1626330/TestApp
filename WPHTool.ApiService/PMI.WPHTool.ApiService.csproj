@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>PMI.WPHTool.ApiService</RootNamespace>
+    <AssemblyName>PMI.WPHTool.ApiService</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- 与 WPHTool 插件内嵌模式共用同一套 API 代码（PMI.WPHTool.Api），
+         本宿主只做进程与管道装配。 -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GUI\Components\WPHTool.Api\PMI.WPHTool.Api.csproj" />
+  </ItemGroup>
+</Project>

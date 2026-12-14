@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Dapper" Version="2.1.35" />
+    <PackageReference Include="Npgsql" Version="8.0.5" />
+    <PackageReference Include="ClosedXML" Version="0.102.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="config\wph-machines.json">
+      <LogicalName>PMI.WPHTool.Api.config.wph-machines.json</LogicalName>
+    </EmbeddedResource>
+    <!-- 页面功能开关（wph.features.*）默认配置，随程序集嵌入，见 WphSettingsLoader -->
+    <EmbeddedResource Include="config\wph-settings.json">
+      <LogicalName>PMI.WPHTool.Api.config.wph-settings.json</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+  <!-- CopyEditableWphSettings：把可编辑的默认配置复制到输出目录 config 下，
+       已存在的现场配置因 PreserveNewest 不会被覆盖。 -->
+  <ItemGroup>
+    <None Update="config\wph-settings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </None>
+  </ItemGroup>
+</Project>

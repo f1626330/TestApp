@@ -4,7 +4,7 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <!-- 插件以 DLL 形式被 TestApp.GUI 动态加载，宿主不会替它复制 NuGet 依赖，
-         因此必须把 Dapper/Npgsql/ClosedXML 等依赖一并输出到插件目录。 -->
+         因此必须把 Dapper/Npgsql/ClosedXML 等传递依赖一并输出到插件目录。 -->
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <ImplicitUsings>enable</ImplicitUsings>
 	  <BaseOutputPath>..\..\..\Build\ViewPlugins\WPHTool</BaseOutputPath>
@@ -14,18 +14,17 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
-    <PackageReference Include="Dapper" Version="2.1.35" />
-    <PackageReference Include="Npgsql" Version="8.0.5" />
-    <PackageReference Include="ClosedXML" Version="0.102.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Web API 与业务逻辑全部位于共享类库 PMI.WPHTool.Api，
+         插件只负责 WPF 视图 + 进程内 Kestrel（LocalApiHost）与静态页面。 -->
+    <ProjectReference Include="..\WPHTool.Api\PMI.WPHTool.Api.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="WebContent\**\*">
       <LogicalName>WPHTool.WebContent.%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
-    </EmbeddedResource>
-    <!-- 机台配置默认值：首次运行时落到运行目录 config\wph-machines.json -->
-    <EmbeddedResource Include="Api\config\wph-machines.json">
-      <LogicalName>PMI.WPHTool.Api.config.wph-machines.json</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
 </Project>

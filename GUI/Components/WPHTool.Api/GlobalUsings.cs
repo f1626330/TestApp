@@ -1,5 +1,5 @@
-// WPHTool 使用 Microsoft.NET.Sdk（WPF 组件），不会自动引入 Web SDK 的隐式 using。
-// 迁移过来的后端源码依赖下列命名空间，这里统一补齐。
+// PMI.WPHTool.Api 使用 Microsoft.NET.Sdk（普通类库），不会像 Web SDK 那样
+// 自动引入 ASP.NET Core 的隐式 using，这里统一补齐后端源码依赖的命名空间。
 global using Microsoft.AspNetCore.Builder;
 global using Microsoft.AspNetCore.Hosting;
 global using Microsoft.AspNetCore.Http;

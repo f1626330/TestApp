@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
@@ -84,6 +84,16 @@
 	    <DependentUpon>VersionTextTemplate.tt</DependentUpon>
 	  </Compile>
 	</ItemGroup>
+
+	<ItemGroup>
+	  <WphSettingsFile Include="..\Components\WPHTool.Api\config\wph-settings.json" />
+	</ItemGroup>
+
+	<!-- CopyWphSettings：构建后把页面功能开关配置复制到输出目录 config 下，现场可直接编辑 -->
+	<Target Name="CopyWphSettings" AfterTargets="Build">
+	  <Copy SourceFiles="@(WphSettingsFile)" DestinationFolder="$(OutDir)config\"
+	        SkipUnchangedFiles="true" Condition="Exists('%(WphSettingsFile.FullPath)')" />
+	</Target>
 
 	<Target Name="GetHash" BeforeTargets="BeforeRebuild" Condition="false">
 		<Exec Command="git describe --tags &gt; $(ProjectDir)git_version.txt" />

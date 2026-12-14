@@ -1085,7 +1085,7 @@
                         <div id="traceChart" class="trace-chart"></div>
                     </div> -->
 
-                    <!-- 操作按钮组：受功能开关 featureTimeline 控制（js/wph-config.js） -->
+                    <!-- 操作按钮组：受功能开关 featureTimeline 控制（后端配置 Wph:Features:Timeline） -->
                     <div class="action-buttons" v-if="selectedTrace && featureTimeline">
                         <!-- 在新窗口打开时间线 -->
                         <a
@@ -1229,9 +1229,7 @@
     <script src="./js/vue.js"></script>
     <script src="./js/index.js"></script>
     <script src="./spec/spec.js"></script>
-    <!-- 功能开关配置：需在 vue.js 之后、主内联脚本之前加载；由 js/wph-config.js 手动维护 -->
-    <script src="./js/wph-config.js?v=20261211"></script>
-
+    <!-- 功能开关已迁移至后端配置 Wph:Features:*，页面启动时从 /api/config/features 拉取 -->
     <script>
 
         // 注册Element UI组件
@@ -1459,18 +1457,9 @@
                     totalSpans: 0,
                     searchStats: null,
                     wphHost: '',
-                    // ===== 功能开关（唯一来源：js/wph-config.js，需手动编辑 + Ctrl+F5 生效）=====
-                    // 只有 window.WPH_CONFIG.features.timeline === true 才为 true；
-                    // 配置缺失、features 缺失、字段非严格 true 一律 false（fail-closed）
-                    featureTimeline: (function () {
-                        try {
-                            if (!window.WPH_CONFIG) return false;
-                            if (!window.WPH_CONFIG.features) return false;
-                            return window.WPH_CONFIG.features.timeline === true;
-                        } catch (e) {
-                            return false;
-                        }
-                    })(),
+                    // ===== 功能开关（唯一来源：后端配置 Wph:Features:*，经 /api/config/features 下发）=====
+                    // 初始 false，mounted 时拉取后端配置覆盖；接口失败/字段非严格 true 一律保持 false（fail-closed）
+                    featureTimeline: false,
                     exporting: false,
                     // ===== 机台数据源切换 =====
                     machines: [],
@@ -1586,11 +1575,8 @@
                 }
             },
             mounted() {
-                // 功能开关诊断：配置文件未加载或取值异常时留下可定位的日志
-                if (!window.WPH_CONFIG) {
-                    console.warn('[WPH] 未检测到 window.WPH_CONFIG，js/wph-config.js 可能未加载或加载失败，featureTimeline 按 false 处理');
-                }
-                console.info('[WPH] featureTimeline =', this.featureTimeline);
+                // 功能开关由后端配置下发：先拉开关再走首屏流程（失败不影响主流程，按 false 处理）
+                this.loadFeatureFlags();
                 this.quickSelectTimeRange('lastWeek');
                 this.checkUrlParams();
                 // 先取机台列表：没有可用机台就不发查询，避免首屏弹"获取失败"
@@ -1608,6 +1594,25 @@
                 window.removeEventListener('resize', this.resizeTraceChart);
             },
             methods: {
+                // ==================== 功能开关（后端配置） ====================
+                // 开关来源：后端配置 Wph:Features:*（插件内嵌 / 独立服务同一份配置模型）
+                // 返回 code!==0、字段非严格 true、网络异常时保持 fail-closed（按钮隐藏），不打断首屏
+                async loadFeatureFlags() {
+                    try {
+                        const res = await fetch(this.wphHost + '/api/config/features', { cache: 'no-store' });
+                        const result = await res.json();
+                        if (result.code === 0 && result.data) {
+                            this.featureTimeline = result.data.timeline === true;
+                            console.info('[WPH] featureTimeline =', this.featureTimeline,
+                                '(来源：后端配置 Wph:Features:Timeline)');
+                            return;
+                        }
+                        console.warn('[WPH] 获取功能开关失败，featureTimeline 按 false 处理：', result.message);
+                    } catch (e) {
+                        console.warn('[WPH] 无法从后端获取功能开关，featureTimeline 按 false 处理：', e);
+                    }
+                },
+
                 // ==================== 机台数据源切换 ====================
                 statusLabel(status) {
                     if (status === 'online') return '在线';

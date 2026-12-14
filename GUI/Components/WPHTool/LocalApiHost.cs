@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.IO;
 using System.Reflection;
 using Microsoft.AspNetCore.Builder;
@@ -6,8 +6,10 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PMI.WPHTool.Api;
+using PMI.WPHTool.Api.Configuration;
 
 namespace PMI.WPHTool;
 
@@ -45,6 +47,20 @@ public sealed class LocalApiHost : IAsyncDisposable
 
             var builder = WebApplication.CreateBuilder();
             builder.WebHost.UseUrls("http://127.0.0.1:0");
+
+            // 插件内嵌模式的配置源。
+            // WebApplication.CreateBuilder() 默认只按 ContentRoot（通常是进程工作目录）查找
+            // appsettings.json，而 WPF 宿主的工作目录会随启动方式改变（VS 调试 / 快捷方式 /
+            // 命令行 / 自动化），配置文件位置因此不可预期，功能开关只能依赖进程环境变量
+            // （Wph__Features__Timeline），一旦宿主进程没有继承该变量开关就会失效。
+            // 这里显式追加与宿主程序目录绑定的配置源，并在最后再追加一次环境变量，
+            // 保证环境变量的优先级仍然最高（后添加的配置源优先）。
+            var settingsRoot = AppContext.BaseDirectory;
+            // wph-settings.json 的默认值来自 PMI.WPHTool.Api 的嵌入资源（随代码分发），
+            // 宿主程序目录下的 config/wph-settings.json 可现场覆盖，两者都由 Api 统一装载。
+            ((IConfigurationBuilder)builder.Configuration).AddWphSettings(settingsRoot);
+            // 环境变量最后叠加，保证优先级最高
+            builder.Configuration.AddEnvironmentVariables();
 
             // WPHTool backend Web API：与静态页面同源，
             // 复用同一 Kestrel 实例，因此不再需要 CORS 与固定 18080 端口。

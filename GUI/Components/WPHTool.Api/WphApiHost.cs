@@ -17,16 +17,18 @@ using PMI.WPHTool.Api.Web;
 namespace PMI.WPHTool.Api;
 
 /// <summary>
-/// Mounts the WPHTool backend Web API onto the
-/// in-process Kestrel server owned by <see cref="LocalApiHost"/>.
+/// WPHTool 后端 Web API 的唯一装配入口，同一套代码支持两种部署方式：
 ///
-/// The page and the API share one origin (http://127.0.0.1:&lt;port&gt;), so the
-/// original CORS policy and the fixed 18080 port are no longer needed.
-/// Swagger is dropped as well (developer-only surface).
+/// 1) 插件内嵌：由 WPHTool 的 LocalApiHost 在 WPF 进程内启动 Kestrel，
+///    页面与 API 同源（http://127.0.0.1:&lt;port&gt;），不需要 CORS；
+/// 2) 独立后端服务：由 PMI.WPHTool.ApiService 的 Program 调用，
+///    跨源访问场景传入 enableCors: true 即可。
+///
+/// Swagger 属于开发者表面，未纳入本装配入口。
 /// </summary>
-internal static class WphApiHost
+public static class WphApiHost
 {
-    /// <summary>Seed file embedded by WPHTool.csproj (LogicalName set explicitly).</summary>
+    /// <summary>Seed file embedded by PMI.WPHTool.Api.csproj (LogicalName set explicitly).</summary>
     private const string DefaultConfigResource = "PMI.WPHTool.Api.config.wph-machines.json";
 
     /// <summary>Same default as the standalone service (WphOptions.ConfigFile).</summary>
@@ -56,18 +58,35 @@ internal static class WphApiHost
         services.AddScoped<WphSpanService>();
         services.AddHostedService<MachineProbeHostedService>();
         services.AddHostedService<WphSpanCleanupHostedService>();
+
+        // 独立后端服务可能被跨源调用，策略在此注册；是否启用由 UseWphApi(enableCors) 决定，
+        // 插件内嵌模式同源托管，不启用也不会产生开销。
+        services.AddCors(options =>
+        {
+            options.AddDefaultPolicy(policy => policy
+                .AllowAnyOrigin()
+                .AllowAnyHeader()
+                .AllowAnyMethod());
+        });
     }
 
     /// <summary>
-    /// Wires the API into the running host pipeline. Call right after
-    /// WebApplication.Build() and before the static-resource catch-all route.
+    /// 把 API 接入已构建的宿主管道，须在 WebApplication.Build() 之后、
+    /// 静态资源 catch-all 路由之前调用。
     /// </summary>
-    public static void UseWphApi(this WebApplication app)
+    /// <param name="app">宿主应用。</param>
+    /// <param name="enableCors">
+    /// 独立后端服务跨源部署时传 true；插件内嵌（页面与 API 同源）保持默认 false。
+    /// </param>
+    public static void UseWphApi(this WebApplication app, bool enableCors = false)
     {
-        // middleware pipeline was:
-        //   GlobalExceptionMiddleware -> UseCors -> Swagger -> MapControllers -> /actuator/health
-        // CORS 由同源托管消除，Swagger 不进入桌面端；异常中间件保留。
+        // 管道顺序：GlobalException -> (CORS) -> MapControllers -> /actuator/health
         app.UseMiddleware<GlobalExceptionMiddleware>();
+
+        if (enableCors)
+        {
+            app.UseCors();
+        }
 
         EnsureMachineConfigFile(app.Services);
         app.Services.GetRequiredService<MachineConfigService>().Init();

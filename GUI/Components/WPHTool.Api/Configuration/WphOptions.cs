@@ -22,6 +22,9 @@ public class WphOptions
     /// <summary>trace 相关开关（等价 wph.trace.*）。</summary>
     public WphTraceOptions Trace { get; set; } = new();
 
+    /// <summary>页面功能开关（等价 wph.features.*），通过 /api/config/features 下发给前端。</summary>
+    public WphFeatureOptions Features { get; set; } = new();
+
     /// <summary>初始机台清单（等价 wph.datasource.machines）。</summary>
     public List<MachineConfig> Machines { get; set; } = new();
 }
@@ -44,6 +47,18 @@ public class WphTraceOptions
     /// 开启后 /api/spans/trace/{traceId} 会执行表级删除：attributes LIKE '%getInfo%'。
     /// </summary>
     public bool CleanGetInfoAttributes { get; set; }
+}
+
+/// <summary>
+/// 前端功能开关（等价 wph.features.*）。由后端配置统一下发，取代原 WebContent/js/wph-config.js。
+/// </summary>
+public class WphFeatureOptions
+{
+    /// <summary>
+    /// 时间线视图按钮是否显示（等价 wph.features.timeline）。
+    /// 默认 true，保持原 wph-config.js 的既有行为；显式配置 false 即隐藏按钮。
+    /// </summary>
+    public bool Timeline { get; set; } = true;
 }
 
 /// <summary>
