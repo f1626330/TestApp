@@ -47,6 +47,8 @@
 	  <ProjectReference Include="..\..\common\Utils\Common.Utils.csproj" />
 	  <ProjectReference Include="..\..\Plugins\TestApp.ServiceProvider\TestApp.ServiceProvider.csproj" />
 	  <ProjectReference Include="..\Components\Assets\Assets.csproj" />
+	  <!-- 单体部署：进程内托管 ConfigurationService 的 gRPC 服务（与独立 exe 共用同一实现） -->
+	  <ProjectReference Include="..\..\common\ConfigurationService.Hosting\ConfigurationService.Hosting.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

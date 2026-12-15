@@ -20,18 +20,13 @@
   </ItemGroup>
 
   <ItemGroup>
-	<Protobuf Include="..\Protos\ConfigurationService.proto" GrpcServices="Server" Link="Protos\ConfigurationService.proto" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Grpc.AspNetCore" Version="2.67.0" />
     <PackageReference Include="Serilog.Extensions.Logging.File" Version="3.0.0" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\common\Caching\Common.Caching.csproj" />
-    <ProjectReference Include="..\common\Common\Common.csproj" />
-    <ProjectReference Include="..\Common\StartupConfiguration\StartupConfiguration.csproj" />
+    <!-- 服务实现、proto Server stub 与端点配置统一由共享类库提供；本 exe 仅保留独立进程启动方式 -->
+    <ProjectReference Include="..\common\ConfigurationService.Hosting\ConfigurationService.Hosting.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -35,8 +35,8 @@
             try
             {
                 const string errorFileName = "UIFatal.log";
-                var libraryPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Findy\\Cache");
-                var errorFilePath = Path.Combine(libraryPath, errorFileName);
+                var logFolder = StartupConfiguration.StartupConfiguration.Load().LoggingService.LogFolder;
+                var errorFilePath = Path.Combine(logFolder, errorFileName);
                 var errorMessage = $"Time: {DateTime.Now}\r\nError: Unhandled Exception\r\n{exception}";
                 File.AppendAllText(errorFilePath, errorMessage);
             }

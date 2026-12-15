@@ -3,6 +3,7 @@ using Grpc.Core;
 using Findy.Common;
 using Findy.Common.Caching;
 using Findy.Common.Caching.Models;
+using Microsoft.Extensions.Logging;
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text.Json;
@@ -24,7 +25,6 @@ namespace Findy.ConfigurationService.Services
         public ConfigurationService(ILogger<ConfigurationService> logger)
         {
             _Logger = logger;
-            RecordSoftwareVersion();
         }
 
         public override Task<ResultReply> AddParam(AddParamRequest request, ServerCallContext context)
@@ -411,7 +411,7 @@ namespace Findy.ConfigurationService.Services
         /// <returns></returns>
         private static string getInstrumentName(ServerCallContext context)
         {
-            string ret = "SeqQ200";
+            string ret = StartupConfiguration.StartupConfiguration.Instrument;
             if (context != null)
             {
                 var instrument = context.RequestHeaders.GetValue("instrument");
@@ -423,88 +423,6 @@ namespace Findy.ConfigurationService.Services
             }
 
             return ret;
-        }
-
-        private void RecordSoftwareVersion()
-        {
-            try
-            {
-                var appName = Assembly.GetExecutingAssembly().GetName();
-                var gitHash = Assembly.GetExecutingAssembly().GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute), false) as AssemblyInformationalVersionAttribute[];
-                if (appName.Name != null && appName.Version != null)
-                {
-                    var version = appName.Version;
-                    string strVersion = $"{appName.Version.Major}.{appName.Version.Minor}.{appName.Version.Build}";
-#if DEBUG
-                    if (gitHash?.Length > 0 && !string.IsNullOrEmpty(gitHash[0].InformationalVersion))
-                    {
-                        strVersion = $"{appName.Version.Major}.{appName.Version.Minor}.{appName.Version.Build}-{gitHash[0].InformationalVersion}";
-                    }
-#endif
-                    var getReq = new GetParamsRequest
-                    {
-                        ParamName = "Version",
-                        Category = CategoryType.System
-                    };
-                    var verParam = GetParams(getReq, null);
-                    if (verParam != null && verParam.Result.ParamList.Count > 0)
-                    {
-                        bool needUpdate = false;
-                        var options = new JsonSerializerOptions
-                        {
-                            Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
-                        };
-                        var versions = JsonSerializer.Deserialize<Dictionary<string, string>>(verParam.Result.ParamList[0].ValueS, options);
-                        if (versions != null && versions.TryGetValue(appName.Name, out string? value))
-                        {
-                            if (!value.Equals(strVersion))
-                            {
-                                needUpdate = true;
-                                versions[appName.Name] = strVersion;
-                            }
-                        }
-                        else
-                        {
-                            needUpdate = true;
-                            versions ??= [];
-                            versions.Add(appName.Name, strVersion);
-                        }
-                        if (needUpdate)
-                        {
-                            var strVersions = JsonSerializer.Serialize(versions, JsonSerializerOptions);
-                            var setReq = new SetParamValueRequest
-                            {
-                                ParamName = getReq.ParamName,
-                                Category = CategoryType.System,
-                                Value = strVersions
-                            };
-                            SetParamValue(setReq, null);
-                        }
-                    }
-                    else
-                    {
-                        var versions = new Dictionary<string, string>
-                        {
-                            { appName.Name, strVersion }
-                        };
-                        var strVersions = JsonSerializer.Serialize(versions, JsonSerializerOptions);
-                        var addReq = new AddParamRequest
-                        {
-                            ParamName = "Version",
-                            Category = CategoryType.System,
-                            Datatype = DataType.String,
-                            Value = strVersions,
-                            Readonly = true
-                        };
-
-                        AddParam(addReq, null);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                _Logger.LogError(ex, "Failed to record software version");
-            }
         }
     }
 }

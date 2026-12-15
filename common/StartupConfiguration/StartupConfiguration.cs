@@ -15,10 +15,10 @@ namespace StartupConfiguration
 
         public static StartupConfiguration? Load(string instrument = "TestApp")
         {
-            Instrument = instrument.ToLower();
+            Instrument = instrument;
             var entity = ConfigCacheMgr.SqliteCache.FirstOrDefault(p => p.ParamName.ToLower() == "ServiceUrls".ToLower()
                                                                     && p.Category.ToLower() == "System".ToLower()
-                                                                    && p.Instrument.ToLower() == Instrument);
+                                                                    && p.Instrument.ToLower() == Instrument.ToLower());
             if (entity != null)
             {
                 _ServiceConnectionConfigurations = JsonSerializer.Deserialize<List<ServiceConnectionConfiguration>>(entity.Value);

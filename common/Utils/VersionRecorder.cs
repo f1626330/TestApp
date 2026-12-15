@@ -21,7 +21,7 @@ namespace Findy.Common.Utils
 #if DEBUG
                     if (gitHash?.Length > 0 && !string.IsNullOrEmpty(gitHash[0].InformationalVersion))
                     {
-                        strVersion = $"{appName.Version.Major}.{appName.Version.Minor}.{appName.Version.Build}-{gitHash[0].InformationalVersion}";
+                        strVersion = $"{appName.Version.Major}.{appName.Version.Minor}.{appName.Version.Build}-{gitHash[0].InformationalVersion.Substring(gitHash[0].InformationalVersion.Length - 7)}";
                     }
 #endif
                     RecordVersion(appName.Name, strVersion);

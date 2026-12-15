@@ -8,7 +8,7 @@
     regions:ViewModelLocator.AutoWireViewModel="True"
     AllowsTransparency="True"
     Background="Transparent"
-    WindowState="Maximized"
+    WindowState="Normal"
     WindowStyle="None">
     <Window.Resources>
         <Style x:Key="WindowButtonStyle" TargetType="Button">

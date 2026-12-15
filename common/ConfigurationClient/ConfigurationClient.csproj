@@ -23,7 +23,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Protobuf Include="..\..\Protos\ConfigurationService.proto" GrpcServices="Client">
+    <!-- GrpcServices 改为 Both：Client stub 供调用方使用，Server base 供 ConfigurationService.Hosting 内嵌托管使用，避免在多程序集重复生成消息类型 -->
+    <Protobuf Include="..\..\Protos\ConfigurationService.proto" GrpcServices="Both">
       <Link>Protos\ConfigurationService.proto</Link>
     </Protobuf>
   </ItemGroup>  
