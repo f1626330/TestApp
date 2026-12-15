@@ -21,7 +21,7 @@ namespace TestApp.GUI.Services
             try
             {
                 var logFolder = StartupConfiguration.StartupConfiguration.Load().LoggingService.LogFolder;
-                if (logFolder == null)
+                if (!Directory.Exists(logFolder))
                 {
                     Directory.CreateDirectory(logFolder);
                 }

@@ -133,7 +133,7 @@ namespace Findy.ConfigurationService.Hosting
             try
             {
                 var logFolder = StartupConfiguration.StartupConfiguration.Load()!.LoggingService!.LogFolder!;
-                if (Directory.Exists(logFolder))
+                if (!Directory.Exists(logFolder))
                 {
                     Directory.CreateDirectory(logFolder);
                 }
