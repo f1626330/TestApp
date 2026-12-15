@@ -53,7 +53,7 @@ namespace StartupConfiguration
 
                         var entity = ConfigCacheMgr.SqliteCache.FirstOrDefault(p => p.ParamName.ToLower() == "Default_MinLogLevel".ToLower()
                                                                                 && p.Category.ToLower() == "Logger".ToLower()
-                                                                                && p.Instrument.ToLower() == Instrument);
+                                                                                && p.Instrument.ToLower() == Instrument.ToLower());
                         if (!string.IsNullOrEmpty(entity?.Value))
                         {
                             _LoggingService.MinLogLevel = entity.Value;
@@ -61,7 +61,7 @@ namespace StartupConfiguration
 
                         entity = ConfigCacheMgr.SqliteCache.FirstOrDefault(p => p.ParamName.ToLower() == "Default_RootPath".ToLower()
                                                                                 && p.Category.ToLower() == "Logger".ToLower()
-                                                                                && p.Instrument.ToLower() == Instrument);
+                                                                                && p.Instrument.ToLower() == Instrument.ToLower());
                         if (!string.IsNullOrEmpty(entity?.Value))
                         {
                             _LoggingService.LogFolder = entity.Value;
@@ -69,7 +69,7 @@ namespace StartupConfiguration
 
                         entity = ConfigCacheMgr.SqliteCache.FirstOrDefault(p => p.ParamName.ToLower() == "Default_UseConsole".ToLower()
                                                                                 && p.Category.ToLower() == "Logger".ToLower()
-                                                                                && p.Instrument.ToLower() == Instrument);
+                                                                                && p.Instrument.ToLower() == Instrument.ToLower());
                         if (bool.TryParse(entity?.Value, out bool useConsole))
                         {
                             _LoggingService.UseConsole = useConsole;
@@ -77,7 +77,7 @@ namespace StartupConfiguration
 
                         entity = ConfigCacheMgr.SqliteCache.FirstOrDefault(p => p.ParamName.ToLower() == "Default_MaxLogSizeMB".ToLower()
                                                                                && p.Category.ToLower() == "Logger".ToLower()
-                                                                               && p.Instrument.ToLower() == Instrument);
+                                                                               && p.Instrument.ToLower() == Instrument.ToLower());
                         if (int.TryParse(entity?.Value, out int maxLogSize))
                         {
                             _LoggingService.MaxLogSize_MB = maxLogSize;
@@ -85,7 +85,7 @@ namespace StartupConfiguration
 
                         entity = ConfigCacheMgr.SqliteCache.FirstOrDefault(p => p.ParamName.ToLower() == "Default_RetentionPeriodDays".ToLower()
                                                                                && p.Category.ToLower() == "Logger".ToLower()
-                                                                               && p.Instrument.ToLower() == Instrument);
+                                                                               && p.Instrument.ToLower() == Instrument.ToLower());
                         if (int.TryParse(entity?.Value, out int retentionPeriod))
                         {
                             _LoggingService.RetentionPeriod_days = retentionPeriod;
