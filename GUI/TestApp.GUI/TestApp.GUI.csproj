@@ -10,6 +10,9 @@
 		<Copyright>© 2026 Findy</Copyright>
 		<WindowsPackageType>None</WindowsPackageType>
 		<Platforms>x64</Platforms>
+		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
+		<SelfContained>false</SelfContained>
+		<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
 		<GenerateAssemblyInfo>True</GenerateAssemblyInfo>
 		<TransformOnBuild>false</TransformOnBuild>
 		<TransformOutOfDateOnly>false</TransformOutOfDateOnly>
