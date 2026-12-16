@@ -27,4 +27,45 @@
       <LogicalName>WPHTool.WebContent.%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
+
+  <!-- WebView2 固定版运行时（Fixed Version）随包分发。
+       项目目录下存在 WebView2Runtime\msedgewebview2.exe 时，把整个目录复制到插件输出目录的
+       WebView2Runtime 子目录，供 WebView2RuntimeLocator 在初始化前定位；
+       该目录不存在时（开发机、CI 无运行时产物）构建照常通过，不报错也不阻塞。
+       运行时产物由 scripts\Get-WebView2FixedRuntime.ps1 下载微软官方 CAB 解压得到。 -->
+  <ItemGroup>
+    <None Remove="WebView2Runtime\**\*" />
+    <Content Remove="WebView2Runtime\**\*" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <!-- 调试时可传 /p:SkipWebView2RuntimeCopy=true 跳过运行时复制（约 1 GB）。 -->
+    <SkipWebView2RuntimeCopy Condition="'$(SkipWebView2RuntimeCopy)' == ''">false</SkipWebView2RuntimeCopy>
+  </PropertyGroup>
+
+  <Target Name="CopyWebView2FixedRuntime"
+          AfterTargets="Build"
+          Condition="'$(SkipWebView2RuntimeCopy)' != 'true' And Exists('$(MSBuildProjectDirectory)\WebView2Runtime\msedgewebview2.exe')">
+    <ItemGroup>
+      <_WebView2FixedRuntimeFiles Include="$(MSBuildProjectDirectory)\WebView2Runtime\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_WebView2FixedRuntimeFiles)"
+          DestinationFiles="@(_WebView2FixedRuntimeFiles->'$(OutDir)WebView2Runtime\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Message Importance="high"
+             Text="已随包复制 WebView2 固定版运行时（@(_WebView2FixedRuntimeFiles->Count()) 个文件）到 $(OutDir)WebView2Runtime" />
+  </Target>
+
+  <Target Name="CopyWebView2FixedRuntimeToPublish"
+          AfterTargets="Publish"
+          Condition="'$(SkipWebView2RuntimeCopy)' != 'true' And Exists('$(MSBuildProjectDirectory)\WebView2Runtime\msedgewebview2.exe')">
+    <ItemGroup>
+      <_WebView2FixedRuntimePublishFiles Include="$(MSBuildProjectDirectory)\WebView2Runtime\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_WebView2FixedRuntimePublishFiles)"
+          DestinationFiles="@(_WebView2FixedRuntimePublishFiles->'$(PublishDir)WebView2Runtime\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Message Importance="high"
+             Text="已随包复制 WebView2 固定版运行时（@(_WebView2FixedRuntimePublishFiles->Count()) 个文件）到 $(PublishDir)WebView2Runtime" />
+  </Target>
 </Project>

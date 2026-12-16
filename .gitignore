@@ -423,3 +423,6 @@ VersionTextTemplate.cs
 /HardwareDevices/SyringePump/.gitignore
 /GUI/TestApp.GUI/Properties/Settings.Designer.cs
 /GUI/TestApp.GUI/Properties/Settings.settings
+
+# WebView2 固定版运行时（约 1 GB，由 GUI/Components/WPHTool/scripts/Get-WebView2FixedRuntime.ps1 生成，不入库）
+/GUI/Components/WPHTool/WebView2Runtime/

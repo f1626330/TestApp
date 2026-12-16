@@ -5,6 +5,7 @@
     <AssemblyName>PMI.WPHTool.ApiService</AssemblyName>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <Platforms>AnyCPU;x64</Platforms>
     <!-- 与 WPHTool 插件内嵌模式共用同一套 API 代码（PMI.WPHTool.Api），
          本宿主只做进程与管道装配。 -->
   </PropertyGroup>
