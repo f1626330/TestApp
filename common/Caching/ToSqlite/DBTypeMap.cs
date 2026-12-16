@@ -1,4 +1,4 @@
-﻿namespace Findy.Common.Caching.ToSqlite
+﻿namespace PMI.Common.Caching.ToSqlite
 {
     public class DBTypeMap
     {

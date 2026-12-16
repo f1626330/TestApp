@@ -5,7 +5,7 @@
 
 syntax = "proto3";
 
-option csharp_namespace = "Findy.Common";
+option csharp_namespace = "PMI.Common";
 
 message ResultReply {
   EventCode errorCode = 1;

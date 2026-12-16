@@ -1,6 +1,6 @@
 ﻿using LinqToDB.Data;
 
-namespace Findy.Common.Caching.DBConnection
+namespace PMI.Common.Caching.DBConnection
 {
     public interface IDataBaseConnection
     {

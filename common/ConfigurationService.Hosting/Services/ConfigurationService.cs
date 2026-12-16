@@ -1,8 +1,8 @@
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
-using Findy.Common;
-using Findy.Common.Caching;
-using Findy.Common.Caching.Models;
+using PMI.Common;
+using PMI.Common.Caching;
+using PMI.Common.Caching.Models;
 using Microsoft.Extensions.Logging;
 using System.Collections.Concurrent;
 using System.Reflection;
@@ -10,12 +10,12 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Channels;
 
-namespace Findy.ConfigurationService.Services
+namespace PMI.ConfigurationService.Services
 {
     /// <summary>
     /// Provides implementation for the rpc methods(ConfigurationService.proto)
     /// </summary>
-    public class ConfigurationService : Findy.ConfigurationService.ConfigurationService.ConfigurationServiceBase
+    public class ConfigurationService : PMI.ConfigurationService.ConfigurationService.ConfigurationServiceBase
     {
         readonly ILogger _Logger;
         private const string AccessID = "AccessID";

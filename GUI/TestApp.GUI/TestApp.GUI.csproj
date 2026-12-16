@@ -3,11 +3,11 @@
 	<PropertyGroup>
 		<TargetFramework>net8.0-windows</TargetFramework>
 		<OutputType>Exe</OutputType>
-		<RootNamespace>Findy.TestApp.GUI</RootNamespace>
+		<RootNamespace>PMI.TestApp.GUI</RootNamespace>
         <UseWPF>true</UseWPF>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Product>BFI Toolkits</Product>
-		<Copyright>© 2026 Findy</Copyright>
+		<Copyright>© 2026 PMI</Copyright>
 		<WindowsPackageType>None</WindowsPackageType>
 		<Platforms>x64</Platforms>
 		<RuntimeIdentifier>win-x64</RuntimeIdentifier>

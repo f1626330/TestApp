@@ -1,6 +1,6 @@
 ﻿using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Findy.Common.Configs;
+using PMI.Common.Configs;
 using System.Windows.Controls;
 using System.Windows.Media;
 using TestApp.GUI.Services;

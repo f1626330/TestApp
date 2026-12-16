@@ -1,6 +1,6 @@
 ﻿using System.Reflection;
 
-namespace Findy.Common.Utils.Interface
+namespace PMI.Common.Utils.Interface
 {
     public interface IVersionRecorder
     {

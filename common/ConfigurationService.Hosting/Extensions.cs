@@ -1,7 +1,7 @@
-﻿using Findy.Common;
-using Findy.Common.Caching.Models;
+﻿using PMI.Common;
+using PMI.Common.Caching.Models;
 
-namespace Findy.ConfigurationService
+namespace PMI.ConfigurationService
 {
     /// <summary>
     /// Provides implementation for the extension methods

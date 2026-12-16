@@ -1,4 +1,4 @@
-using Findy.ConfigurationService.Hosting;
+using PMI.ConfigurationService.Hosting;
 
 var builder = WebApplication.CreateBuilder(args);
 

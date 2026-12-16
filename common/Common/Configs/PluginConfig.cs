@@ -1,4 +1,4 @@
-﻿namespace Findy.Common.Configs
+﻿namespace PMI.Common.Configs
 {
     public record PluginConfig(string PluginName, string PluginType, string AssemblyFilePath);
 }

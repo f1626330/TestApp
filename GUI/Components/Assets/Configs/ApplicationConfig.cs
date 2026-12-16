@@ -1,4 +1,4 @@
-﻿namespace Findy.Assets.Configs
+﻿namespace PMI.Assets.Configs
 {
     public class ApplicationConfig
     {

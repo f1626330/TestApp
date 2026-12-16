@@ -1,6 +1,6 @@
 ﻿using System.Text.RegularExpressions;
 
-namespace Findy.Common.Utils;
+namespace PMI.Common.Utils;
 
 /// <summary>
 /// Provides some regular expression operations on text content.

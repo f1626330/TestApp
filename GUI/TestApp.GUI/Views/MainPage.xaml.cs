@@ -1,4 +1,4 @@
-using Findy.Common.Configs;
+using PMI.Common.Configs;
 using System.Windows.Controls;
 
 namespace TestApp.GUI.Selector

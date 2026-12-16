@@ -5,9 +5,9 @@
 
 syntax = "proto3";
 
-option csharp_namespace = "Findy.ConfigurationService";
+option csharp_namespace = "PMI.ConfigurationService";
 
-package Findy;
+package PMI;
 
 import "Common.proto";
 import "google/protobuf/empty.proto";

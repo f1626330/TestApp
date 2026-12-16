@@ -1,5 +1,5 @@
 using System.Net.NetworkInformation;
-using Findy.ConfigurationService.Hosting;
+using PMI.ConfigurationService.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace TestApp.GUI.Services

@@ -1,4 +1,4 @@
-﻿using Findy.Common.Caching;
+﻿using PMI.Common.Caching;
 using System.Text.Json;
 
 namespace StartupConfiguration
@@ -46,7 +46,7 @@ namespace StartupConfiguration
                             Port = sc.Port,
                             UseConsole = true,
                             MinLogLevel = "Info",
-                            LogFolder = "Findy/Log",
+                            LogFolder = "PMI/Log",
                             RetentionPeriod_days = 90,
                             MaxLogSize_MB = 100,
                         };

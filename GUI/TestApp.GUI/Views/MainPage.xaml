@@ -3,7 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:selectors="clr-namespace:TestApp.GUI.Selector"
-    xmlns:converters="clr-namespace:Findy.Assets.Converters;assembly=Assets"
+    xmlns:converters="clr-namespace:PMI.Assets.Converters;assembly=Assets"
     xmlns:regions="http://prismlibrary.com/"
     regions:ViewModelLocator.AutoWireViewModel="True"
     AllowsTransparency="True"

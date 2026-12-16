@@ -1,6 +1,6 @@
-﻿using Findy.Common.Caching.ToSqlite;
+﻿using PMI.Common.Caching.ToSqlite;
 
-namespace Findy.Common.Caching
+namespace PMI.Common.Caching
 {
     /// <summary>
     /// The manager role is responsible for caching configuration data

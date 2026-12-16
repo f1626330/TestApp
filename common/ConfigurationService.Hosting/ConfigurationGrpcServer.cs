@@ -8,7 +8,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Serilog;
 
-namespace Findy.ConfigurationService.Hosting
+namespace PMI.ConfigurationService.Hosting
 {
     /// <summary>
     /// ConfigurationService 的 gRPC 服务装配入口。
@@ -125,7 +125,7 @@ namespace Findy.ConfigurationService.Hosting
         public bool IsRunning => _app is not null;
 
         /// <summary>
-        /// 默认日志配置：写入 %ProgramData%\Findy\Log\ConfigurationService.log。
+        /// 默认日志配置：写入 %ProgramData%\PMI\Log\ConfigurationService.log。
         /// 目录不可用时退化到 Debug 输出，避免日志初始化失败阻断服务启动。
         /// </summary>
         private static void ConfigureDefaultLogging(ILoggingBuilder logging)

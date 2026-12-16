@@ -1,10 +1,10 @@
 ﻿using LinqToDB;
 using LinqToDB.Data;
-using Findy.Common.Caching.DBConnection;
-using Findy.Common.Caching.Models;
+using PMI.Common.Caching.DBConnection;
+using PMI.Common.Caching.Models;
 using System.Linq.Expressions;
 
-namespace Findy.Common.Caching.ToSqlite
+namespace PMI.Common.Caching.ToSqlite
 {
     /// <summary>
     /// Provides implementation to operate SQLite database

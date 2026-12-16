@@ -1,6 +1,6 @@
-﻿using Findy.Common.Caching.Models;
+﻿using PMI.Common.Caching.Models;
 
-namespace Findy.Common.Caching
+namespace PMI.Common.Caching
 {
     /// <summary>
     /// IConfigCache

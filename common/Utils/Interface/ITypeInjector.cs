@@ -1,4 +1,4 @@
-﻿namespace Findy.Common.Utils.Interface
+﻿namespace PMI.Common.Utils.Interface
 {
     public interface ITypeInjector
     {

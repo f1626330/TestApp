@@ -1,7 +1,7 @@
-﻿using Findy.Assets.Configs;
-using Findy.Assets.Converters;
-using Findy.Common.Configs;
-using Findy.ConfigurationService;
+﻿using PMI.Assets.Configs;
+using PMI.Assets.Converters;
+using PMI.Common.Configs;
+using PMI.ConfigurationService;
 using System.Collections.ObjectModel;
 using System.Windows.Controls;
 

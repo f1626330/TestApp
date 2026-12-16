@@ -1,9 +1,9 @@
-﻿using Findy.Common.Utils.Interface;
-using Findy.ConfigurationClient;
+﻿using PMI.Common.Utils.Interface;
+using PMI.ConfigurationClient;
 using System.Reflection;
 using System.Text.Json;
 
-namespace Findy.Common.Utils
+namespace PMI.Common.Utils
 {
     public class VersionRecorder(IConfigurationAccess configAccess) : IVersionRecorder
     {

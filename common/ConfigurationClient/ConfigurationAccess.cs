@@ -1,13 +1,13 @@
 ﻿using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Grpc.Net.Client;
-using Findy.ConfigurationService;
+using PMI.ConfigurationService;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using static Findy.ConfigurationClient.IConfigurationAccess;
-using static Findy.ConfigurationService.ConfigurationService;
+using static PMI.ConfigurationClient.IConfigurationAccess;
+using static PMI.ConfigurationService.ConfigurationService;
 
-namespace Findy.ConfigurationClient
+namespace PMI.ConfigurationClient
 {
     /// <summary>
     /// Provides a access channel for ConfigurationService
@@ -139,7 +139,7 @@ namespace Findy.ConfigurationClient
             }
 
             var type = typeof(T);
-            if (!string.IsNullOrEmpty(type.FullName) && (type.FullName.Contains("Findy") || type.FullName.StartsWith("System.Collections.Generic") || type.FullName.StartsWith("System.Collections.Concurrent")))
+            if (!string.IsNullOrEmpty(type.FullName) && (type.FullName.Contains("PMI") || type.FullName.StartsWith("System.Collections.Generic") || type.FullName.StartsWith("System.Collections.Concurrent")))
             {
                 return JsonSerializer.Deserialize<T>(reply.ParamList[0].ValueS, JsonSerializerOptions);
             }
@@ -169,7 +169,7 @@ namespace Findy.ConfigurationClient
             string value;
 
             var type = typeof(T);
-            if (!string.IsNullOrEmpty(type.FullName) && (type.FullName.Contains("Findy") || type.FullName.StartsWith("System.Collections.Generic")))
+            if (!string.IsNullOrEmpty(type.FullName) && (type.FullName.Contains("PMI") || type.FullName.StartsWith("System.Collections.Generic")))
             {
                 value = JsonSerializer.Serialize(paramValue, JsonSerializerOptions);
             }

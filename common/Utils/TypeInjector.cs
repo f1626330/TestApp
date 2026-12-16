@@ -1,8 +1,8 @@
-﻿using Findy.Common.Utils.Interface;
+﻿using PMI.Common.Utils.Interface;
 using System.Reflection;
 using System.Runtime.Loader;
 
-namespace Findy.Common.Utils
+namespace PMI.Common.Utils
 {
     /// <summary>
     /// A utility class that implements type injection.

@@ -1,6 +1,6 @@
 ﻿using System.Linq.Expressions;
 
-namespace Findy.Common.Caching
+namespace PMI.Common.Caching
 {
     /// <summary>
     /// IEntityCache

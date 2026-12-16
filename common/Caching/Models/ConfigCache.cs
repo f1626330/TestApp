@@ -1,6 +1,6 @@
 ﻿using LinqToDB.Mapping;
 
-namespace Findy.Common.Caching.Models
+namespace PMI.Common.Caching.Models
 {
     /// <summary>
     /// Entity define for config table

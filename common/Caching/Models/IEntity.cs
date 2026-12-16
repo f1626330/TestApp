@@ -1,4 +1,4 @@
-﻿namespace Findy.Common.Caching.Models
+﻿namespace PMI.Common.Caching.Models
 {
     /// <summary>
     /// IEntity

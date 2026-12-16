@@ -3,7 +3,7 @@
 using LinqToDB.Data;
 using LinqToDB.DataProvider.SQLite;
 
-namespace Findy.Common.Caching.DBConnection
+namespace PMI.Common.Caching.DBConnection
 {
     /// <summary>
     /// Provides implementation to connect SQLite database
@@ -17,7 +17,7 @@ namespace Findy.Common.Caching.DBConnection
         private static object instanceLock = new();
         private static SqliteCacheConnection instance;
 
-        private readonly string cachedRootPath = "Findy\\Cache";
+        private readonly string cachedRootPath = "PMI\\Cache";
 
         private SqliteCacheConnection()
         {

@@ -1,6 +1,6 @@
-﻿using Findy.Common.Caching.Models;
+﻿using PMI.Common.Caching.Models;
 
-namespace Findy.Common.Caching.ToSqlite
+namespace PMI.Common.Caching.ToSqlite
 {
     /// <summary>
     /// Provides implementation for caching configuration data to SQLite database

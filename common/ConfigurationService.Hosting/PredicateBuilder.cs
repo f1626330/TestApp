@@ -1,6 +1,6 @@
 ﻿using System.Linq.Expressions;
 
-namespace Findy.Common
+namespace PMI.Common
 {
     /// <summary>
     /// Provides implementation for combine expressions

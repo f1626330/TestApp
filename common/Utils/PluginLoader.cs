@@ -1,8 +1,8 @@
-﻿using Findy.Common.Configs;
-using Findy.Common.Utils.Interface;
+﻿using PMI.Common.Configs;
+using PMI.Common.Utils.Interface;
 using System.Runtime.Loader;
 
-namespace Findy.Common.Utils
+namespace PMI.Common.Utils
 {
     public interface IPluginLoader<TPlugin> where TPlugin : class
     {

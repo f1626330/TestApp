@@ -1,6 +1,6 @@
-﻿using Findy.ConfigurationService;
+﻿using PMI.ConfigurationService;
 
-namespace Findy.ConfigurationClient
+namespace PMI.ConfigurationClient
 {
     /// <summary>
     /// Access channel interface for ConfigurationService

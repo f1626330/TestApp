@@ -1,8 +1,8 @@
 ﻿
-using Findy.Common.Configs;
-using Findy.Common.Utils;
-using Findy.ConfigurationClient;
-using Findy.ConfigurationService;
+using PMI.Common.Configs;
+using PMI.Common.Utils;
+using PMI.ConfigurationClient;
+using PMI.ConfigurationService;
 using TestApp.ServicePluginContract;
 
 namespace TestApp.ServicePlugins

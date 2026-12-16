@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 using System.Windows.Data;
 
-namespace Findy.Assets.Converters
+namespace PMI.Assets.Converters
 {
     public class BoolToVisibilityConverter : IValueConverter
     {

@@ -1,8 +1,8 @@
-﻿using Findy.Common.Configs;
-using Findy.Common.Utils;
+﻿using PMI.Common.Configs;
+using PMI.Common.Utils;
 using System.Collections.ObjectModel;
 
-namespace Findy.Assets.Converters
+namespace PMI.Assets.Converters
 {
     public static class RegionManagerExtensions
     {
