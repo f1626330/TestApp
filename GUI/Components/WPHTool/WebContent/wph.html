@@ -1225,7 +1225,7 @@
     </div>
 
     <!-- 本地JS文件 -->
-    <script src="./wph-chart/echarts.min.js"></script>
+    <script src="./chart/echarts.min.js"></script>
     <script src="./js/vue.js"></script>
     <script src="./js/index.js"></script>
     <script src="./spec/spec.js"></script>
@@ -1506,25 +1506,11 @@
                     }
                     return '';
                 },
-                wphUrl() {
-                    if (this.selectedTrace && this.selectedTrace.traceId) {
-                        const traceId = encodeURIComponent(this.selectedTrace.traceId);
-                        return `./wph-chart/chart.html?traceId=${traceId}&wphHost=${this.wphHost}`;
-                    }
-                    return '';
-                },
 
                 // 完整的时间线链接
                 fullTimelineUrl() {
                     if (this.timelineUrl) {
                         return window.location.origin + this.timelineUrl;
-                    }
-                    return '';
-                },
-                // 完整的时间线链接
-                fullWphUrl() {
-                    if (this.wphUrl) {
-                        return window.location.origin + this.wphUrl;
                     }
                     return '';
                 },
