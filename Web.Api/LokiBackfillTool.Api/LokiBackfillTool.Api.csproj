@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>PMI.LokiBackfillTool.Api</RootNamespace>
+    <AssemblyName>PMI.LokiBackfillTool.Api</AssemblyName>
+    <Platforms>AnyCPU;x64</Platforms>
+    <EnableDefaultNoneItems>false</EnableDefaultNoneItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <!-- 默认配置随程序集内嵌，LogicalName 与 LokiSettingsLoader.EmbeddedResourceName 保持一致；
+       运行期由 LokiSettingsLoader 释放到 {baseDirectory}/config/loki-settings.json 供现场编辑，不复制到输出目录。 -->
+  <ItemGroup>
+    <EmbeddedResource Include="config\loki-settings.json">
+      <LogicalName>PMI.LokiBackfillTool.Api.config.loki-settings.json</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+</Project>

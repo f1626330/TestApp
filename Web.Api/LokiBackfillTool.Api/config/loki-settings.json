@@ -1,0 +1,48 @@
+{
+  "Loki": {
+    "lokiUrl": "http://10.100.114.68:3100",
+    "tenantId": "tenant1",
+    "queryTimeoutSeconds": 100,
+    "batchMaxEntries": 1000,
+    "batchMaxBytes": 4194304,
+    "maxRetry": 3,
+    "queryLimit": 5000,
+    "filenameLabel": "/data/backfill/{zipName}/{logName}",
+    "siteWhitelist": [
+      "PMISZ",
+      "PMISH",
+      "ICEAM",
+      "IRAY",
+      "PXW",
+      "JH"
+    ],
+    "sitePattern": "(?<site>PMISZ|PMISH|ICEAM|IRAY|PXW|JH)",
+    "equipmentIdPattern": "(?<equipment_id>[A-Z]{2,6}-[A-Z0-9]{2,8}-[A-Z0-9]{1,8}(?:-\\d{1,4})?)",
+    "equipmentIdsBySite": {
+      "PMISZ": [
+        "BFI-200E-4",
+        "BFI-200XT-2"
+      ]
+    },
+    "lastArchiveDirectory": "/data/archive",
+    "verifyAfterPush": false,
+    "enableMailNotify": false,
+    "smtpHost": "",
+    "smtpPort": 25,
+    "smtpUseSsl": false,
+    "smtpUser": "",
+    "smtpPassword": "",
+    "mailFrom": "",
+    "mailTo": "",
+    "mailSubjectPrefix": "[现场日志回传]",
+    "shareUploadEnabled": false,
+    "shareRootPath": "/data/share",
+    "shareSiteFolderPattern": "{site}",
+    "shareOverwritePolicy": "Rename"
+  },
+  "LokiApi": {
+    "enableCors": false,
+    "cleanupExtractOnStartup": true,
+    "maxLogLines": 2000
+  }
+}
