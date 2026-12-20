@@ -10,6 +10,5 @@ global using Microsoft.Extensions.Options;
 global using PMI.LokiBackfillTool.Api.Configuration;
 global using PMI.LokiBackfillTool.Api.Models;
 global using PMI.LokiBackfillTool.Api.Services;
-global using PMI.LokiBackfillTool.Api.Abstractions;
 global using PMI.LokiBackfillTool.Api.Common;
 global using PMI.LokiBackfillTool.Api.Web;

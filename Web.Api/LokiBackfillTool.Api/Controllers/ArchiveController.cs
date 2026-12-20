@@ -1,59 +1,21 @@
 using System.IO;
-using PMI.LokiBackfillTool.Api.Abstractions;
 using PMI.LokiBackfillTool.Api.Common;
 
 namespace PMI.LokiBackfillTool.Api.Controllers;
 
 /// <summary>
 /// 压缩包相关端点（对应原 MainWindow 的 BrowseArchive_Click / ApplyArchive）。
-/// 文件选择对话框由宿主注入的 <see cref="IArchivePicker"/> 提供；独立后端下不可用时前端改为手工输入路径。
+/// 压缩包由浏览器在本机选取，提交时才上传到服务端；服务端不提供任何原生文件选择对话框。
 /// </summary>
 [ApiController]
 [Route("api/archive")]
 public sealed class ArchiveController : ControllerBase
 {
     private readonly LokiSettingsProvider _settings;
-    private readonly IArchivePicker _picker;
 
-    public ArchiveController(LokiSettingsProvider settings, IArchivePicker picker)
+    public ArchiveController(LokiSettingsProvider settings)
     {
         _settings = settings;
-        _picker = picker;
-    }
-
-    /// <summary>宿主是否具备文件选择能力。</summary>
-    [HttpGet("picker-support")]
-    public Result<object> GetPickerSupport() => Result.Ok<object>(new
-    {
-        available = _picker.IsAvailable,
-        dialogFilter = ArchiveExtractor.DialogFilter,
-        supportedExtensions = new[] { ".zip", ".tar.gz", ".tgz", ".gz" },
-        lastArchiveDirectory = _settings.Current.LastArchiveDirectory,
-    });
-
-    /// <summary>弹出宿主文件选择框（WPF 宿主下由主窗口线程呈现），取消返回 path = null。</summary>
-    [HttpPost("pick")]
-    public async Task<Result<object>> PickAsync(CancellationToken cancellationToken)
-    {
-        if (!_picker.IsAvailable)
-            return Result.Error<object>(1, "当前宿主不支持文件选择对话框，请手工输入压缩包路径");
-
-        try
-        {
-            var path = await _picker
-                .PickArchiveAsync(_settings.Current.LastArchiveDirectory, cancellationToken)
-                .ConfigureAwait(false);
-
-            return Result.Ok<object>(new
-            {
-                canceled = path is null,
-                path = path ?? string.Empty,
-            });
-        }
-        catch (Exception ex)
-        {
-            return Result.Error<object>(1, "打开文件选择对话框失败：" + ex.Message);
-        }
     }
 
     /// <summary>上传压缩包大小上限：200 MB。</summary>
@@ -145,7 +107,41 @@ public sealed class ArchiveController : ControllerBase
         });
     }
 
-    /// <summary>校验压缩包并按包名解析 site / equipment_id（失败不写设置）。</summary>
+    /// <summary>
+    /// 仅按压缩包文件名解析 Site / EquipmentId（不读取文件本体，文件不必存在于服务端）。
+    /// 供浏览器回退模式使用：用户在本地选中压缩包、尚未上传时也能立刻回填站点与设备。
+    /// </summary>
+    [HttpGet("inspect-name")]
+    public Result<object> InspectByName([FromQuery] string? fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            return Result.Error<object>(1, "未提供压缩包文件名");
+        }
+
+        string safeName = Path.GetFileName(fileName.Trim());
+        try
+        {
+            var selection = ArchiveSelection.Resolve(safeName, _settings.Current);
+            NoCache();
+            return Result.Ok<object>(new
+            {
+                archiveFileName = safeName,
+                site = selection.Site,
+                equipmentId = selection.EquipmentId,
+                siteParsed = selection.SiteParsed,
+                equipmentParsed = selection.EquipmentParsed,
+                siteOrigin = selection.SiteOrigin,
+                equipmentOrigin = selection.EquipmentOrigin,
+                notes = selection.Notes
+            });
+        }
+        catch (Exception ex)
+        {
+            return Result.Error<object>(1, "压缩包名解析失败：" + ex.Message);
+        }
+    }
+
     [HttpGet("inspect")]
     public Result<object> Inspect([FromQuery] string? path)
     {

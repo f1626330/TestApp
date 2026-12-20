@@ -91,7 +91,6 @@ public static class BackfillPipeline
         string extractRoot = ArchiveExtractor.ResolveExtractRoot();
         var messages = new List<string>();
 
-        progress?.Report("正在解压压缩包…");
         ExtractResult extract = await ArchiveExtractor
             .ExtractAsync(archivePath, extractRoot, progress, token)
             .ConfigureAwait(false);

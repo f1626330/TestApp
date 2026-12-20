@@ -20,6 +20,8 @@ public sealed class BackfillJobService
     private readonly int _maxLogLines;
 
     private long _sequence;
+    /// <summary>本次任务的 [完成] 汇总行是否已经写过；用于保证汇总行唯一且是最后一行。</summary>
+    private bool _finalLineWritten;
     private CancellationTokenSource? _cts;
     private Task? _running;
     private readonly JobRuntime _job = new();
@@ -31,6 +33,9 @@ public sealed class BackfillJobService
     private const double PercentTraceEnd = 93d;
     private const double PercentMailEnd = 97d;
     private const double PercentShareEnd = 99d;
+
+    /// <summary>终态汇总行的固定标记：每个任务有且仅有一条，且总是最后一条普通日志。</summary>
+    private const string FinalTag = "[完成]";
 
     public BackfillJobService(
         LokiSettingsProvider settingsProvider,
@@ -57,8 +62,10 @@ public sealed class BackfillJobService
     {
         lock (_sync)
         {
-            var lines = cursor <= 0
-                ? _lines.ToArray()
+            // cursor < 0：只取快照、不回放历史日志（页面首次加载传 -1，避免重放上一次任务的整段日志）。
+            // 其余情况返回 Seq > cursor 的增量；cursor = 0 等价于全量，与增量语义一致。
+            var lines = cursor < 0
+                ? Array.Empty<JobLogLine>()
                 : _lines.Where(line => line.Seq > cursor).ToArray();
 
             return new BackfillJobSnapshot
@@ -121,6 +128,7 @@ public sealed class BackfillJobService
             _job.Reset(Guid.NewGuid().ToString("N"), archivePath, site, equipmentId);
             _lines.Clear();
             _sequence = 0;
+            _finalLineWritten = false;
         }
 
         AddLine("开始解析压缩包：" + archivePath, "[开始]");
@@ -162,9 +170,14 @@ public sealed class BackfillJobService
             }
 
             if (_job.State == BackfillJobState.Prepared)
+            {
                 AddLine("扫描完成：" + _job.Pipeline!.SummaryText + "，等待确认部署", "[扫描]");
+            }
             else
-                AddLine(_job.StatusText, "[扫描]");
+            {
+                // 终态（无 .log 文件）：与推送收尾一致，只由后端给出唯一一条 [完成] 汇总行
+                AddLine(_job.StatusText, FinalTag);
+            }
 
             return GetSnapshot();
         }
@@ -180,6 +193,7 @@ public sealed class BackfillJobService
             }
 
             AddLine("已取消补采集（未向 Loki 写入任何数据）", "[取消]");
+            AddLine(_job.StatusText, FinalTag);
             return GetSnapshot();
         }
         catch (Exception ex)
@@ -195,6 +209,7 @@ public sealed class BackfillJobService
 
             _logger.LogError(ex, "解压扫描阶段失败：{Archive}", archivePath);
             AddLine("补采失败：" + ex.Message, "[失败]");
+            AddLine(_job.StatusText, FinalTag);
             return GetSnapshot();
         }
     }
@@ -476,7 +491,8 @@ public sealed class BackfillJobService
                 statusText = summary;
             }
 
-            AddLine(statusText, "[完成]");
+            // 终态汇总行先落定（保持 [完成] 唯一性与 status cursor 语义不变）
+            AddLine(statusText, FinalTag);
         }
     }
 
@@ -762,6 +778,20 @@ public sealed class BackfillJobService
 
         lock (_sync)
         {
+            // 不变量一：[完成] 汇总行每个任务只写一条，重复调用直接忽略
+            if (tag == FinalTag)
+            {
+                if (_finalLineWritten)
+                    return;
+                _finalLineWritten = true;
+            }
+            // 不变量二：[完成] 是任务的最后一条普通日志。汇总行写完之后再产生的普通日志
+            // （收尾竞态、异步清理等）一律丢弃，避免前端在完成行之后又冒出零散日志；
+            else if (_finalLineWritten)
+            {
+                return;
+            }
+
             foreach (var raw in text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
             {
                 var line = raw.TrimEnd();

@@ -51,10 +51,6 @@ public sealed class ExtractResult
 /// </summary>
 public static class ArchiveExtractor
 {
-    /// <summary>支持的文件选择框过滤串。</summary>
-    public const string DialogFilter =
-        "压缩包 (*.zip;*.tar.gz;*.tgz;*.gz)|*.zip;*.tar.gz;*.tgz;*.gz|ZIP 包 (*.zip)|*.zip|TAR.GZ / TGZ (*.tar.gz;*.tgz)|*.tar.gz;*.tgz|GZip 单文件 (*.gz)|*.gz|所有文件 (*.*)|*.*";
-
     /// <summary>
     /// 程序内部固定解压目录名：解压产物只落在这里，不作为配置项对外暴露，用户无需关心。
     /// </summary>

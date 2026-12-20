@@ -32,9 +32,6 @@ public static class LokiApiHost
         services.AddSingleton(sp => new LokiSettingsProvider(
             sp.GetRequiredService<ILogger<LokiSettingsProvider>>()));
 
-        // 文件选择能力由宿主替换实现；类库默认为无界面实现（宿主已注册时保留宿主实现）
-        services.TryAddSingleton<IArchivePicker, HeadlessArchivePicker>();
-
         services.AddSingleton<BackfillJobService>();
         services.AddHostedService<LokiStartupCleanupHostedService>();
 

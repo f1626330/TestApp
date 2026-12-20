@@ -10,8 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddLokiSettings(AppContext.BaseDirectory);
 builder.Configuration.AddEnvironmentVariables();
 
-// 控制器、业务服务、后台清理、JSON 契约全部由共享类库注册；
-// 类库默认的 IArchivePicker 实现即 HeadlessArchivePicker（IsAvailable = false）。
+// 控制器、业务服务、后台清理、JSON 契约全部由共享类库注册。
 builder.Services.AddLokiApiServices(builder.Configuration);
 
 var app = builder.Build();
@@ -27,7 +26,6 @@ app.MapGet("/", () => Results.Json(new
     health = "/actuator/health",
     options = "/api/app/options",
     connection = "/api/app/connection",
-    picker = "/api/archive/picker-support",
     backfillStatus = "/api/backfill/status",
     headless = true,
     processId = Environment.ProcessId

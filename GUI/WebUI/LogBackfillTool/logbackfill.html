@@ -6,144 +6,305 @@
   <title>现场日志文件回传工具</title>
   <link rel="stylesheet" href="./css/index.css">
   <style>
-    /* 说明：本页面按原 WPF MainWindow.xaml 一比一还原
-       窗口 Height=420 Width=1000 MinHeight=380 MinWidth=880
-       FontFamily=Microsoft YaHei UI FontSize=13 Background=#F5F6F8 Grid Margin=12
-       Row0=Auto（① 压缩包）Row1=*（② 提交） */
-    html, body { height: 100%; margin: 0; }
+    /* 视觉风格：深色底 + 白色卡片 + Element 风格控件 + 等宽日志框
+       仅调整样式与结构类名，业务逻辑/脚本/v-model/事件绑定/DOM id 未改动 */
+    * { margin: 0; padding: 0; }
+    html, body { height: 100%; }
     body {
-      background: #F5F6F8;
-      color: #000000;
-      font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
+      background: #171e23;
+      padding: 20px;
+      color: #333;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
       font-size: 13px;
       overflow: hidden;
       box-sizing: border-box;
     }
     #app {
       height: 100%;
+      max-width: 1600px;
+      margin: 0 auto;
       box-sizing: border-box;
-      padding: 12px;             /* Grid Margin=12 */
       display: flex;
       flex-direction: column;
     }
     [v-cloak] { display: none; }
 
-    /* ── GroupBox（WPF 默认外观：1px #D5DFE5 边框 + 标题压在边框上）── */
-    .groupbox { border: 1px solid #D5DFE5; padding: 8px; position: relative; box-sizing: border-box; }
-    .groupbox + .groupbox { margin-top: 8px; }   /* GroupBox Margin=0,8,0,0 */
+    .header {
+      flex: none;
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo i { color: #667eea; font-size: 24px; }
+    .logo h1 { color: #333; font-size: 24px; font-weight: 600; white-space: nowrap; }
+
+    /* ── 区块：统一白色卡片，取消“标题压边框”的 GroupBox 写法 ── */
+    .groupbox {
+      position: static;
+      background: rgba(255, 255, 255, 0.95);
+      border: none;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      box-sizing: border-box;
+    }
+    .groupbox + .groupbox { margin-top: 0; }
     .groupbox.fill { flex: 1; min-height: 0; display: flex; flex-direction: column; }
     .groupbox > .gb-title {
-      position: absolute; top: -9px; left: 6px;
-      padding: 0 3px; background: #F5F6F8;
-      font-size: 13px; line-height: 16px; white-space: nowrap;
+      position: static;
+      display: block;
+      padding: 0;
+      background: transparent;
+      color: #333;
+      font-size: 14px;
+      font-weight: bold;
+      line-height: 20px;
+      margin-bottom: 12px;
+      white-space: normal;
+      border: none;
     }
     .groupbox > .gb-body { display: block; }
     .groupbox.fill > .gb-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
-    /* ── DockPanel：ArchiveBox 填充 + BrowseButton 右侧固定 88x26  Margin=8,0,0,0 ── */
-    .dock { display: flex; align-items: stretch; }
+    /* ── DockPanel：ArchiveBox 填充 + 右侧固定宽按钮 ── */
+    .dock { display: flex; align-items: center; }
     .dock > .fill { flex: 1; min-width: 0; }
 
-    /* ── WPF TextBox：Height=26 White VerticalContentAlignment=Center ── */
+    /* ── 输入框：Element 风格（32px / 4px 圆角 / #dcdfe6 边框 / focus #409eff）── */
     .wpf-textbox {
-      box-sizing: border-box; height: 26px; line-height: 24px;
-      border: 1px solid #ABADB3; background: #FFFFFF;
-      padding: 0 4px; font-family: inherit; font-size: 13px; color: #000000;
-      outline: none; width: 100%;
+      box-sizing: border-box;
+      height: 32px;
+      line-height: 30px;
+      border: 1px solid #dcdfe6;
+      border-radius: 4px;
+      background: #FFFFFF;
+      padding: 0 12px;
+      font-family: inherit;
+      font-size: 13px;
+      color: #333;
+      outline: none;
+      width: 100%;
+      transition: border-color .2s;
     }
-    textarea.wpf-textbox {
-      height: auto; line-height: 1.42; padding: 2px 4px;
-      white-space: pre; overflow: auto; resize: none;
-      vertical-align: top;
+    .wpf-textbox:focus { border-color: #409eff; }
+    /* 压缩包名展示：非输入控件，只显示文件名；与左侧浏览按钮留出间距 */
+    .archive-name {
+      display: flex;
+      align-items: center;
+      height: 32px;
+      padding: 0 2px;
+      margin-left: 12px;
+      font-size: 13px;
+      color: #333;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
-    /* 只读状态行：WPF TextBox 只读时仍为白底 */
+    .archive-name.empty { color: #999; }
     .wpf-textbox[readonly] { background: #FFFFFF; }
 
-    /* ── WPF Button：Height=26，默认灰底细边框 ── */
-    .wpf-btn {
-      box-sizing: border-box; height: 26px; padding: 0 10px;
-      border: 1px solid #ADADAD;
-      background: linear-gradient(#FDFDFD, #E5E5E5);
-      font-family: inherit; font-size: 13px; color: #000000;
-      cursor: default; white-space: nowrap;
+    /* ── 日志框：等宽字体、浅灰底、圆角、自适应填充 ── */
+    textarea.wpf-textbox {
+      height: auto;
+      line-height: 1.5;
+      padding: 15px;
+      border: 1px solid #e4e7ed;
+      border-radius: 6px;
+      background: #f6f8fa;
+      font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+      font-size: 12px;
+      color: #333;
+      white-space: pre;
+      overflow: auto;
+      resize: none;
+      vertical-align: top;
     }
-    .wpf-btn:hover:enabled { background: linear-gradient(#F5FBFF, #DDEBF7); border-color: #7EB4EA; }
-    .wpf-btn:active:enabled { background: #CFE8F8; border-color: #569DE5; }
-    .wpf-btn:disabled { color: #838383; border-color: #C6C6C6; background: #F4F4F4; }
+    textarea.wpf-textbox:focus { border-color: #409eff; }
+    textarea.wpf-textbox[readonly] { background: #f6f8fa; }
 
-    /* ── StackPanel Grid.Row=0：Site / SiteBox / EquipmentId / EquipmentBox / 取消 / 提交 ── */
-    .toolbar { display: flex; align-items: center; height: 26px; }
-    .toolbar .lbl { flex: none; }
-    .toolbar .lbl.site { margin: 0 6px 0 0; }
-    .toolbar .lbl.eq { margin: 0 6px 0 18px; }
-    .toolbar .combo { flex: none; width: 160px; height: 26px; }
-    .toolbar .btn-cancel { width: 80px; margin-left: 8px; }
+    /* ── 按钮基础：32px 高、6px 圆角、hover 上浮 2px ── */
+    .wpf-btn {
+      box-sizing: border-box;
+      height: 32px;
+      padding: 0 16px;
+      border: none;
+      border-radius: 6px;
+      background: #f0f2f5;
+      color: #333;
+      font-family: inherit;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all .3s ease;
+    }
+    .wpf-btn:hover:enabled { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15); }
+    .wpf-btn:active:enabled { transform: translateY(0); }
+    .wpf-btn:disabled {
+      background: #f4f4f5; color: #a8abb2; border-color: #e9e9eb;
+      cursor: not-allowed; transform: none; box-shadow: none;
+    }
+
+    /* 主按钮（提交）*/
+    .btn-submit {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #FFFFFF;
+      font-weight: 500;
+    }
+    .btn-submit:hover:enabled { box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4); }
+    .btn-submit:disabled { background: #e9e9eb; color: #a8abb2; }
+
+    /* 次按钮（取消）*/
+    .btn-cancel {
+      background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+      color: #FFFFFF;
+      font-weight: 500;
+    }
+    .btn-cancel:hover:enabled { box-shadow: 0 6px 20px rgba(72, 187, 120, 0.4); }
+    .btn-cancel:disabled { background: #e9e9eb; color: #a8abb2; }
+
+    /* 描边按钮（弹窗按钮） */
+    .msgbox .wpf-btn {
+      background: #FFFFFF;
+      border: 1px solid #dcdfe6;
+      color: #606266;
+    }
+    .msgbox .wpf-btn:hover:enabled {
+      border-color: #667eea; color: #667eea; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+    }
+    .msgbox .wpf-btn:disabled {
+      background: #f4f4f5; color: #a8abb2; border-color: #e9e9eb;
+    }
+
+    /* 浏览…与提交同宽同款，保证视觉一致 */
+    #BrowseButton { width: 132px; flex: none; }
+
+    /* ── 工具栏：Site / SiteBox / EquipmentId / EquipmentBox / 取消 / 提交 ── */
+    .toolbar { display: flex; align-items: center; }
+    .toolbar .lbl { flex: none; font-size: 12px; color: #606266; }
+    .toolbar .lbl.site { margin: 0 8px 0 0; }
+    .toolbar .lbl.eq { margin: 0 8px 0 18px; }
+    .toolbar .combo { flex: none; width: 180px; height: 32px; }
+    .toolbar .btn-cancel { width: 88px; margin-left: 12px; }
     .toolbar .btn-submit { width: 132px; margin-left: 8px; }
 
-    /* ComboBox（IsEditable=True → Element UI 可输入下拉），外观对齐 WPF 26px 高度 */
-    .combo .el-input { height: 26px; font-size: 13px; }
+    /* ComboBox → Element 可输入下拉，高度与输入框统一 32px */
+    .combo .el-input { height: 32px; font-size: 13px; }
     .combo .el-input__inner {
-      height: 26px; line-height: 24px; padding: 0 22px 0 4px;
-      border: 1px solid #ABADB3; border-radius: 0;
-      background: #FFFFFF; color: #000000; font-size: 13px;
+      height: 32px; line-height: 30px; padding: 0 26px 0 12px;
+      border: 1px solid #dcdfe6; border-radius: 4px;
+      background: #FFFFFF; color: #333; font-size: 13px;
       font-family: inherit;
+      transition: border-color .2s;
     }
-    .combo .el-input__inner:focus { border-color: #569DE5; }
-    .combo .el-input__icon { line-height: 26px; width: 20px; color: #333333; }
+    .combo .el-input__inner:focus,
+    .combo .el-input.is-focus .el-input__inner { border-color: #409eff; }
+    .combo .el-input__icon { line-height: 32px; width: 24px; color: #909399; }
 
-    /* ── ProgressBar：Height=16 Minimum=0 Maximum=100 ── */
-    .progressbar { margin: 8px 0 0 0; }        /* Grid.Row=1 Margin=0,8,0,0 */
+    /* ── 进度条：6px 高、#ebeef5 底、3px 圆角、渐变填充 ── */
+    .progressbar { margin: 20px 0 0 0; }
     .wpf-progress {
       -webkit-appearance: none; appearance: none;
-      display: block; width: 100%; height: 16px;
-      border: 1px solid #A6A6A6; background: #FFFFFF;
-      box-sizing: border-box; padding: 1px;
+      display: block; width: 100%; height: 6px;
+      border: none; padding: 0;
+      background: #ebeef5;
+      border-radius: 3px;
+      overflow: hidden;
     }
-    .wpf-progress::-webkit-progress-bar { background: #FFFFFF; }
+    .wpf-progress::-webkit-progress-bar { background: #ebeef5; border-radius: 3px; }
     .wpf-progress::-webkit-progress-value {
-      background: #06B025; transition: width .2s linear;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      border-radius: 3px;
+      transition: width .2s linear;
     }
 
-    /* ── StatusTextBox：Grid.Row=2 Margin=0,8,0,0 TextWrapping=NoWrap 双滚动条 ── */
-    .statusbox { margin: 8px 0 0 0; flex: 1; min-height: 0; display: flex; }
-    .statusbox > textarea { width: 100%; }
+    /* ── 日志区：占满剩余高度，内部滚动 ── */
+    .statusbox { margin: 20px 0 0 0; flex: 1; min-height: 0; display: flex; }
+    .statusbox > textarea { width: 100%; min-height: 0; }
 
-    /* ── 二次确认框（对齐原 MessageBox：确认开始补采集 / OKCancel / 警告图标）── */
+    /* ── 低高度窗口（如 420px）下压缩留白，保证日志框仍可见且无页面滚动条 ── */
+    @media (max-height: 560px) {
+      body { padding: 12px; }
+      .header { padding: 12px 16px; margin-bottom: 12px; }
+      .logo h1 { font-size: 18px; }
+      .logo i { font-size: 18px; }
+      .groupbox { padding: 12px 16px; margin-bottom: 12px; }
+      .groupbox > .gb-title { margin-bottom: 8px; }
+      .progressbar { margin-top: 12px; }
+      .statusbox { margin-top: 12px; }
+      textarea.wpf-textbox { padding: 10px; }
+    }
+
+    /* ── 二次确认弹窗：白底圆角卡片 + 阴影 ── */
     .modal-mask {
       position: fixed; left: 0; top: 0; right: 0; bottom: 0;
-      background: rgba(0, 0, 0, 0.10);
+      background: rgba(0, 0, 0, 0.35);
       display: flex; align-items: center; justify-content: center; z-index: 2000;
     }
-    .msgbox { width: 560px; max-width: 92vw; background: #F0F0F0; border: 1px solid #707070;
-              box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28); }
-    .msgbox .mb-title { background: #FFFFFF; padding: 10px 12px; font-size: 14px;
-                        font-weight: 600; border-bottom: 1px solid #DFDFDF; }
-    .msgbox .mb-body { padding: 16px 18px 8px; display: flex; gap: 12px; }
-    .msgbox .mb-icon { flex: none; width: 32px; height: 32px; border-radius: 50%;
-                       background: #F0A30A; color: #FFFFFF; font-size: 20px; font-weight: 700;
-                       line-height: 32px; text-align: center; }
+    .msgbox {
+      width: 560px; max-width: 92vw;
+      background: #FFFFFF;
+      border: none;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1), 0 12px 32px rgba(0, 0, 0, 0.22);
+      overflow: hidden;
+    }
+    .msgbox .mb-title {
+      padding: 18px 20px 10px;
+      font-size: 16px; font-weight: 600; color: #333;
+      background: #FFFFFF; border-bottom: none;
+    }
+    .msgbox .mb-body { padding: 0 20px 8px; display: flex; gap: 12px; }
+    .msgbox .mb-icon {
+      flex: none; width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+      color: #FFFFFF; font-size: 18px; font-weight: 700;
+      line-height: 32px; text-align: center;
+    }
     .msgbox .mb-text { flex: 1; min-width: 0; }
-    .msgbox .mb-text .lead { font-weight: 600; margin-bottom: 8px; }
-    .msgbox .mb-text pre { margin: 0; white-space: pre-wrap; word-break: break-all;
-                           font-family: inherit; font-size: 13px; line-height: 1.6;
-                           max-height: 260px; overflow: auto; }
-    .msgbox .mb-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 8px 18px 16px; }
-    .msgbox .mb-foot .wpf-btn { width: 80px; }
-  </style>
+    .msgbox .mb-text .lead { font-weight: 600; margin-bottom: 10px; color: #333; font-size: 14px; }
+    .msgbox .mb-text pre {
+      margin: 0; white-space: pre-wrap; word-break: break-all;
+      font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+      font-size: 12px; line-height: 1.6; color: #606266;
+      background: #f6f8fa; border-radius: 6px; padding: 12px;
+      max-height: 260px; overflow: auto;
+    }
+    .msgbox .mb-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 12px 20px 20px; }
+    .msgbox .mb-foot .wpf-btn { width: 88px; }
+    .msgbox .mb-foot .wpf-btn:last-child {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border: none; color: #FFFFFF; font-weight: 500;
+    }
+    .msgbox .mb-foot .wpf-btn:last-child:hover:enabled { box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4); }
+    .msgbox .mb-foot .wpf-btn:last-child:disabled { background: #e9e9eb; color: #a8abb2; }
+  
+  /* 服务端压缩包目录弹窗：只列文件名与大小，不显示绝对路径 */
+</style>
 </head>
 <body>
 <div id="app" v-cloak>
-
+	<div class="header">
+		<div class="logo">
+			<i class="el-icon-s-operation"></i>
+			<h1> FAB故障日志回传</h1>
+		</div>
+	</div>
   <!-- Grid.Row=0：① 压缩包（GroupBox Header / Padding=8 / DockPanel） -->
   <div class="groupbox">
-    <div class="gb-title">① 压缩包（仅支持 zip / tar.gz / tgz / gz，选中后自动解析对应的 Site 与 EquipmentId）</div>
+    <div class="gb-title">① 压缩包（仅支持 zip / tar.gz / tgz / gz，点「浏览…」从本机选取；界面只显示所选文件名，点击「提交」时才上传并解析 Site 与 EquipmentId）</div>
     <div class="gb-body">
       <div class="dock">
-        <input class="wpf-textbox fill" id="ArchiveBox" type="text" readonly
-               :value="archivePath || '（尚未选择压缩包）'" :title="archivePath">
-        <button class="wpf-btn" id="BrowseButton" style="width:88px;margin-left:8px;"
-                :disabled="busy || picking"
+        <button class="wpf-btn btn-submit" id="BrowseButton"
+                :disabled="busy || inspecting"
                 @click="pickArchive">浏览…</button>
+        <span class="archive-name fill" id="ArchiveBox" :class="{ empty: !archiveDisplay }" :title="archiveDisplay">{{ archiveDisplay || '（尚未选择压缩包）' }}</span>
+        <!-- 本机文件浏览：只拿到浏览器的 File 对象，提交时才上传；界面只显示文件名 -->
+        <input type="file" ref="fileInput" style="display:none;"
+               accept=".zip,.tar.gz,.tgz,.gz" @change="onLocalFileChosen">
       </div>
     </div>
   </div>
@@ -169,7 +330,7 @@
         <button class="wpf-btn btn-cancel" id="CancelButton"
                 :disabled="!running" @click="cancelJob">取消</button>
         <button class="wpf-btn btn-submit" id="StartButton"
-                :disabled="busy || !canSubmit" @click="prepareJob">提交</button>
+                :disabled="busy || preparing || !canSubmit" @click="prepareJob">提交</button>
       </div>
 
       <!-- Grid.Row=1：ProgressBar Height=16 Min=0 Max=100 -->
@@ -204,9 +365,6 @@
     </div>
   </div>
 
-  <!-- 隐藏的本机文件选择框：仅在服务端无 picker（ApiService 部署 / 跨 host）时被「浏览…」调起，不参与可见布局 -->
-  <input type="file" ref="fileInput" style="display:none;"
-         accept=".zip,.tar.gz,.tgz,.gz" @change="onLocalFileChosen">
 </div>
 
 <script src="./js/vue.js"></script>
@@ -254,14 +412,23 @@ new Vue({
   el: '#app',
   data: function () {
     return {
-      lokiHost: 'http://10.100.114.68:18082',
+      lokiHost: 'http://127.0.0.1:18082',
       options: {
         lokiUrl: '', tenantId: '',
         siteOptions: [], equipmentOptionsBySite: {},
         supportedExtensions: [], verifyAfterPush: false,
         lastArchiveDirectory: ''
       },
+      /* 本机选中的压缩包文件对象：浏览器只提供 File，不含本地绝对路径 */
+      localFile: null,
+      /* 已上传到服务端后的路径：重复提交时复用，不重复上传 */
+      localUploadedPath: '',
+      /* 页面展示的压缩包文件名：只显示文件名，不展示任何本地绝对路径 */
+      archiveFileName: '',
+      /* 服务端压缩包路径：提交阶段上传后得到，prepare/start 使用 */
       archivePath: '',
+      /* 已解析过的服务端路径，避免重复提交时反复 inspect */
+      inspectedPath: '',
       site: '',
       equipmentId: '',
       snapshot: {
@@ -271,16 +438,25 @@ new Vue({
       },
       statusText: '',
       statusLines: 0,
-      cursor: 0,
+      /* -1：首次加载只取任务快照，不回放上一次任务的日志；拿到快照后按 cursor 增量拉取 */
+      cursor: -1,
       polling: null,
-      picking: false,
       inspecting: false,
       preparing: false,
       submitting: false,
       confirmVisible: false,
       confirmText: '',
       confirmDetail: '',
-      lastState: null
+      /* 日志展示模型：[{ key, text }]，key 是幂等标识，同一 key 只渲染一次。
+         本地提示行 key = "local#N"（自增，永不重复）；
+         后端日志行 key = "<jobId>#<seq>"（跨任务、跨帧天然唯一）。
+         因此 prepare / start / status 重复返回全量快照时不会重复渲染，
+         新任务的 seq 从 1 重来也不会与上一任务的行冲突，无需任何游标或标志位 */
+      logEntries: [],
+      logSeen: {},
+      logKeySeq: 0,
+      /* 当前日志流所属任务：换任务即换流，序号从 1 重来，游标需要随之归位 */
+      logJobId: ''
     };
   },
   computed: {
@@ -297,8 +473,14 @@ new Vue({
     busy: function () {
       return this.running || this.preparing;
     },
+    /* ① 压缩包输入框展示文本：只显示所选压缩包文件名，不展示本地绝对路径 */
+    archiveDisplay: function () {
+      return this.archiveFileName || '';
+    },
+    /* 已在本机选中压缩包即可提交；site / equipmentId 由选中后的按包名解析回填，
+       缺失时 prepareJob 会给出校验提示 */
     canSubmit: function () {
-      return !!this.archivePath && !!this.site && !!this.equipmentId;
+      return !!this.localFile;
     },
     percent: function () {
       var v = Number(this.snapshot.percent || 0);
@@ -309,30 +491,37 @@ new Vue({
   mounted: function () {
     var self = this;
     this.loadOptions();
-    this.refreshStatus(true);
-    this.polling = setInterval(function () { self.refreshStatus(false); }, 900);
+    this.refreshStatus();
+    this.polling = setInterval(function () { self.refreshStatus(); }, 900);
     this.probeConnection();
   },
   beforeDestroy: function () {
     if (this.polling) clearInterval(this.polling);
   },
   methods: {
-    /* ───── 状态输出：等价原 AppendStatusLine（HH:mm:ss [前缀] 原文，最多 2000 行，自动滚到最新） ───── */
-    appendStatus: function (text, tag) {
+    /* ───── 状态输出：等价原 AppendStatusLine（HH:mm:ss [前缀] 原文，最多 2000 行，自动滚到最新）
+       key 为可选的幂等标识：传同一个 key 只会输出一次；不传则视为本地提示行，按自增序号生成 ───── */
+    appendStatus: function (text, tag, key) {
+      var k = key || ('local#' + (++this.logKeySeq));
+      if (this.logSeen[k]) return;
+      this.logSeen[k] = true;
+
       var now = new Date();
       var p = function (v) { return (v < 10 ? '0' : '') + v; };
       var head = p(now.getHours()) + ':' + p(now.getMinutes()) + ':' + p(now.getSeconds());
       if (tag) head = head + ' ' + tag;
       var body = text === undefined || text === null ? '' : String(text);
-      var line = body.length === 0 ? head : head + ' ' + body;
+      this.logEntries.push({ key: k, text: body.length === 0 ? head : head + ' ' + body });
 
-      var all = this.statusText.length === 0 ? [] : this.statusText.split('\n');
-      all.push(line);
-      if (all.length > STATUS_MAX_LINES) {
-        all.splice(0, all.length - STATUS_MAX_LINES);
+      /* 只裁剪展示窗口，保留 logSeen 里的键：避免被裁掉的旧行在后续全量快照中又被重新追加到窗口尾部 */
+      if (this.logEntries.length > STATUS_MAX_LINES) {
+        this.logEntries.splice(0, this.logEntries.length - STATUS_MAX_LINES);
       }
-      this.statusText = all.join('\n');
-      this.statusLines = all.length;
+
+      var lines = [];
+      for (var i = 0; i < this.logEntries.length; i++) lines.push(this.logEntries[i].text);
+      this.statusText = lines.join('\n');
+      this.statusLines = lines.length;
 
       var self = this;
       this.$nextTick(function () {
@@ -347,10 +536,6 @@ new Vue({
       return request('GET', '/api/app/options', null, self.lokiHost).then(function (data) {
         if (!data) return;
         self.options = data;
-        if (data.lastArchiveDirectory) {
-          // 上传目录提示（后端不再提供宿主 picker）
-          self.options.lastArchiveDirectory = data.lastArchiveDirectory;
-        }
       }).catch(function (err) {
         self.appendStatus('加载配置失败：' + err.message, '[错误]');
       });
@@ -372,85 +557,99 @@ new Vue({
       });
     },
 
-    /* ───── 浏览…：仅支持调起本机文件选择，选中后上传（POST /api/archive/upload）并自动解析 ───── */
+    /* ───── 选择压缩包：从本机文件浏览选取（浏览器只提供 File 对象），界面只显示文件名 ───── */
     pickArchive: function () {
-      var self = this;
-      if (self.picking) return;
-      var input = self.$refs.fileInput;
-      if (!input) {
-        self.appendStatus('当前页面无法调起本机文件选择对话框', '[错误]');
-        return;
-      }
-      input.value = '';
-      input.click();
+      if (this.busy || this.inspecting) return;
+      var input = this.$refs.fileInput;
+      if (input) input.click();
     },
-
-    /* 浏览器本地选中的压缩包：上传到 /api/archive/upload，拿到服务端路径后自动解析 */
-    onLocalFileChosen: function (ev) {
+    onLocalFileChosen: function (event) {
       var self = this;
-      var file = ev && ev.target && ev.target.files && ev.target.files[0];
+      var files = (event && event.target && event.target.files) || [];
+      var file = files.length ? files[0] : null;
+      /* 清空 input，保证再次选择同一个文件时 change 仍会触发 */
+      if (event && event.target) event.target.value = '';
       if (!file) return;
-      var base = self.lokiHost || '';
-      var url = resolveUrl(base, '/api/archive/upload');
-      var fd = new FormData();
-      fd.append('file', file, file.name);
 
-      self.picking = true;
-      self.appendStatus('正在上传本机压缩包：' + file.name + '（' + formatSize(file.size) + '）', '[上传]');
-
-      var xhr = new XMLHttpRequest();
-      xhr.open('POST', url, true);
-      xhr.onload = function () {
-        self.picking = false;
-        var json = null;
-        try { json = xhr.responseText ? JSON.parse(xhr.responseText) : null; } catch (e) { json = null; }
-        if (xhr.status < 200 || xhr.status >= 300 || !json) {
-          self.appendStatus('上传失败：HTTP ' + xhr.status
-            + (xhr.responseText ? ' · ' + String(xhr.responseText).slice(0, 200) : ''), '[错误]');
-          return;
-        }
-        if (json.code !== 0) {
-          self.appendStatus('上传失败：' + (json.message || ('响应码 ' + json.code)), '[错误]');
-          return;
-        }
-        var data = json.data || {};
-        if (!data.path) {
-          self.appendStatus('上传失败：服务端未返回压缩包路径', '[错误]');
-          return;
-        }
-        self.appendStatus('上传完成：' + data.path + '（' + formatSize(data.sizeBytes || file.size)
-          + (data.usedFallbackDir ? ' · 已回落到上传目录 ' + (data.targetDir || '') : '') + '）', '[上传]');
-        self.archivePath = data.path;
-        self.inspectArchive();
-      };
-      xhr.onerror = function () {
-        self.picking = false;
-        self.appendStatus('上传失败：无法连接服务 '
-          + (base || (window.location && window.location.origin) || '同源'), '[错误]');
-      };
-      xhr.send(fd);
+      self.localFile = file;
+      self.archiveFileName = file.name || '';
+      self.localUploadedPath = '';
+      self.archivePath = '';
+      self.inspectedPath = '';
+      self.appendStatus('已选择压缩包：' + self.archiveFileName + '（' + formatSize(file.size) + '），点击「提交」时才上传', '[浏览]');
+      return self.inspectArchiveByName();
+    },
+    /* 提交阶段上传本机压缩包（multipart/form-data，字段名 file），返回服务端路径 */
+    uploadLocalArchive: function () {
+      var self = this;
+      if (!self.localFile) return Promise.resolve('');
+      var form = new FormData();
+      form.append('file', self.localFile, self.localFile.name);
+      return fetch(resolveUrl(self.lokiHost, '/api/archive/upload'), { method: 'POST', body: form })
+        .then(function (resp) {
+          return resp.text().then(function (text) {
+            var json = null;
+            if (text) {
+              try { json = JSON.parse(text); } catch (e) { throw new Error('响应不是合法 JSON：' + text.slice(0, 200)); }
+            }
+            if (!json) throw new Error('空响应（HTTP ' + resp.status + '）');
+            if (json.code !== 0) throw new Error(json.message || ('上传失败（HTTP ' + resp.status + '）'));
+            var data = json.data || {};
+            self.localUploadedPath = data.path || '';
+            return self.localUploadedPath;
+          });
+        });
+    },
+    /* 仅按压缩包文件名解析 Site / EquipmentId：文件还在本机、尚未上传时即可回填 */
+    inspectArchiveByName: function () {
+      var self = this;
+      if (!self.localFile) return Promise.resolve(null);
+      self.inspecting = true;
+      return request('GET', '/api/archive/inspect-name?fileName=' + encodeURIComponent(self.localFile.name), null, self.lokiHost)
+        .then(function (data) {
+          if (!data) return null;
+          self.site = data.site || '';
+          self.equipmentId = data.equipmentId || '';
+          var notes = data.notes || [];
+          for (var i = 0; i < notes.length; i++) self.appendStatus(notes[i]);
+          if (!data.site || !data.equipmentId) {
+            self.appendStatus('站点或设备未能解析，已置空，请手工选择或输入', '[校验]');
+          }
+          return data;
+        })
+        .catch(function (err) {
+          self.appendStatus('解析压缩包文件名失败：' + err.message, '[错误]');
+          return null;
+        })
+        .then(function (data) {
+          self.inspecting = false;
+          return data;
+        });
+    },
+    formatSize: function (bytes) {
+      var n = Number(bytes || 0);
+      if (!isFinite(n) || n <= 0) return '-';
+      if (n < 1024) return n + ' B';
+      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+      if (n < 1024 * 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + ' MB';
+      return (n / 1024 / 1024 / 1024).toFixed(2) + ' GB';
     },
 
-    /* ───── 选中压缩包即解析 site / equipmentId 并回写配置 ───── */
-    inspectArchive: function () {
+    /* ───── 解析 site / equipmentId 并回写配置（pathOverride 供提交阶段上传后解析；
+       keepFilled=true 时保留用户已填写的 site / equipmentId 不被解析结果覆盖） ───── */
+    inspectArchive: function (pathOverride, keepFilled) {
       var self = this;
-      var path = (self.archivePath || '').trim();
+      var path = (pathOverride || self.archivePath || '').trim();
       if (!path) {
         self.appendStatus('请先选择有效的压缩包（zip / tar.gz / tgz / gz）', '[校验]');
-        return;
+        return Promise.resolve(null);
       }
       self.inspecting = true;
-      request('GET', '/api/archive/inspect?path=' + encodeURIComponent(path), null, self.lokiHost).then(function (data) {
-        if (!data) return;
+      return request('GET', '/api/archive/inspect?path=' + encodeURIComponent(path), null, self.lokiHost).then(function (data) {
+        if (!data) return null;
         self.archivePath = data.archivePath || path;
-        self.site = data.site || '';
-        self.equipmentId = data.equipmentId || '';
-
-        var status = '已选择：' + (data.summary || data.archiveFileName || path);
-        status += data.settingsSaveError
-          ? ' · 配置回写失败：' + data.settingsSaveError
-          : ' · 已保存配置（LastArchiveDirectory）：' + (data.lastArchiveDirectory || '');
-        self.appendStatus(status);
+        if (!(keepFilled === true && self.site)) self.site = data.site || '';
+        if (!(keepFilled === true && self.equipmentId)) self.equipmentId = data.equipmentId || '';
 
         var notes = data.notes || [];
         for (var i = 0; i < notes.length; i++) {
@@ -459,10 +658,13 @@ new Vue({
         if (!data.site || !data.equipmentId) {
           self.appendStatus('站点或设备未能自动解析，请手工选择或输入', '[校验]');
         }
+        return data;
       }).catch(function (err) {
         self.appendStatus('解析压缩包文件名失败：' + err.message, '[错误]');
-      }).then(function () {
+        return null;
+      }).then(function (data) {
         self.inspecting = false;
+        return data;
       });
     },
 
@@ -471,49 +673,68 @@ new Vue({
       this.equipmentId = list.length ? list[0] : '';
     },
 
-    /* ───── 提交：先解压扫描（不写数据），再二次确认，再推送 ───── */
+    /* ───── 提交：① 上传本机压缩包（每次选中只传一次）→ ② 解析回填 site/equipmentId → ③ 扫描（不写数据）→ ④ 二次确认 → ⑤ 推送 ───── */
     prepareJob: function () {
       var self = this;
-      if (self.busy) return;
+      /* 显式再拦一次 preparing：保证扫描期间即使快照尚未刷新也不会重复发起 prepare */
+      if (self.busy || self.preparing) return;
 
-      var path = (self.archivePath || '').trim();
-      if (!path) {
-        self.appendStatus('请先选择有效的压缩包（zip / tar.gz / tgz / gz）', '[校验]');
-        return;
-      }
-      if (!self.site && !self.equipmentId) {
-        self.appendStatus('未提交：site 与 equipment_id 均未设定，请先选择或手工输入', '[校验]');
-        return;
-      }
-      if (!self.site) {
-        self.appendStatus('未提交：site 未设定，请先选择或手工输入', '[校验]');
-        return;
-      }
-      if (!self.equipmentId) {
-        self.appendStatus('未提交：equipment_id 未设定，请先选择或手工输入', '[校验]');
+      if (!self.localFile) {
+        self.appendStatus('请先点「浏览…」选择本机压缩包（zip / tar.gz / tgz / gz）', '[校验]');
         return;
       }
 
       self.preparing = true;
       self.confirmVisible = false;
-      request('POST', '/api/backfill/prepare', {
-        archivePath: path,
-        site: self.site.trim(),
-        equipmentId: self.equipmentId.trim()
-      }, self.lokiHost).then(function (data) {
-        self.applySnapshot(data, true);
-        if (data && data.state === 2) {
-          self.confirmText = data.confirmationText || '确认开始补采集？';
-          self.confirmDetail = data.confirmationDetail || '';
-          self.confirmVisible = true;
-        } else if (data && data.state === 6) {
-          self.appendStatus('补采失败：' + (data.outcome || data.statusText || '未知原因'), '[错误]');
+
+      var uploadedPath = '';
+      Promise.resolve().then(function () {
+        if (self.localUploadedPath) return self.localUploadedPath;
+        self.appendStatus('上传压缩包到服务端：' + (self.localFile.name || ''), '[上传]');
+        return self.uploadLocalArchive();
+      }).then(function (path) {
+        uploadedPath = (path || '').trim();
+        if (!uploadedPath) {
+          self.appendStatus('上传压缩包失败：未取得服务端路径', '[错误]');
+          return null;
         }
+        self.archivePath = uploadedPath;
+        if (self.inspectedPath === uploadedPath) return null;
+        self.inspectedPath = uploadedPath;
+        return self.inspectArchive(uploadedPath, true);
+      }).then(function () {
+        if (!uploadedPath) return null;
+        if (!self.site && !self.equipmentId) {
+          self.appendStatus('未提交：site 与 equipment_id 均未设定，请先选择或手工输入', '[校验]');
+          return null;
+        }
+        if (!self.site) {
+          self.appendStatus('未提交：site 未设定，请先选择或手工输入', '[校验]');
+          return null;
+        }
+        if (!self.equipmentId) {
+          self.appendStatus('未提交：equipment_id 未设定，请先选择或手工输入', '[校验]');
+          return null;
+        }
+
+        return request('POST', '/api/backfill/prepare', {
+          archivePath: (self.archivePath || '').trim(),
+          site: self.site.trim(),
+          equipmentId: self.equipmentId.trim()
+        }, self.lokiHost).then(function (data) {
+          self.applySnapshot(data);
+          if (data && data.state === 2) {
+            self.confirmText = data.confirmationText || '确认开始补采集？';
+            self.confirmDetail = data.confirmationDetail || '';
+            self.confirmVisible = true;
+          }
+          /* 扫描失败/取消的终态汇总由后端 [完成] 行表达，前端不再重复追加一条"补采失败：…" */
+        });
       }).catch(function (err) {
         self.appendStatus('扫描失败：' + err.message, '[错误]');
       }).then(function () {
         self.preparing = false;
-        self.refreshStatus(false);
+        self.refreshStatus();
       });
     },
     startJob: function () {
@@ -527,8 +748,7 @@ new Vue({
       request('POST', '/api/backfill/start', { jobId: self.snapshot.jobId }, self.lokiHost).then(function (data) {
         self.confirmVisible = false;
         self.confirmDetail = '';
-        self.applySnapshot(data, true);
-        self.appendStatus('已确认，开始推送');
+        self.applySnapshot(data);
       }).catch(function (err) {
         self.appendStatus('启动失败：' + err.message, '[错误]');
       }).then(function () {
@@ -540,43 +760,53 @@ new Vue({
       if (!self.running) return;
       request('POST', '/api/backfill/cancel', {}, self.lokiHost).then(function (data) {
         self.appendStatus((data && data.message) || '正在取消…');
-        self.refreshStatus(false);
+        self.refreshStatus();
       }).catch(function (err) {
         self.appendStatus('取消失败：' + err.message, '[错误]');
       });
     },
 
     /* ───── 状态轮询（增量日志 + 进度 + 状态机） ───── */
-    refreshStatus: function (withLines) {
+    refreshStatus: function () {
       var self = this;
-      request('GET', '/api/backfill/status?cursor=' + (self.cursor || 0), null, self.lokiHost).then(function (data) {
+      /* 首帧固定传 -1：后端对负游标只回任务快照、不回放日志，
+         页面重开时不会带出上一次任务的 [完成] 及其后续行 */
+      var cursor = typeof self.cursor === 'number' ? self.cursor : -1;
+      request('GET', '/api/backfill/status?cursor=' + cursor, null, self.lokiHost).then(function (data) {
         if (!data) return;
-        self.applySnapshot(data, withLines);
+        self.applySnapshot(data);
       }).catch(function () { /* 轮询失败保持静默，避免刷屏 */ });
     },
-    applySnapshot: function (data, withLines) {
+    /* 唯一的日志消费入口：把快照里的日志行按 "<jobId>#<seq>" 幂等并入日志框。
+       prepare / start / status 都会返回全量行，靠幂等键天然去重；
+       终态汇总行（[完成]）由后端统一写入，前端不再重造，因此也不需要任何终态标志位 */
+    applySnapshot: function (data) {
       if (!data) return;
-      var previousState = this.snapshot ? this.snapshot.state : null;
-
       this.snapshot = data;
-      this.cursor = data.cursor || this.cursor;
 
-      if (data.lines && data.lines.length) {
-        for (var i = 0; i < data.lines.length; i++) {
-          var line = data.lines[i] || {};
-          this.appendStatus(line.text, line.tag);
-        }
+      var jobId = data.jobId || '';
+      /* 只有"已经在一个任务里、又换了任务"才算换流；首帧（logJobId 为空）只是登记任务身份，
+         否则会把 cursor=-1 的首屏响应误判成换任务，把游标拨回全量，反而回放出上一次任务的日志 */
+      var jobChanged = !!this.logJobId && !!jobId && jobId !== this.logJobId;
+      if (jobId) this.logJobId = jobId;
+
+      /* 用 typeof 判断而不是 ||，否则 cursor=0（新任务首帧）会被误当成"无值"而保留旧游标 */
+      if (typeof data.cursor === 'number') this.cursor = data.cursor;
+
+      var lines = data.lines || [];
+      var hasFirstLine = false;
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i] || {};
+        /* 行序号缺失时退化为帧内下标，保证同一快照内不会互相覆盖 */
+        var seq = typeof line.seq === 'number' ? line.seq : 'i' + i;
+        if (seq === 1) hasFirstLine = true;
+        this.appendStatus(line.text, line.tag, jobId + '#' + seq);
       }
 
-      if (data.running) this.lastState = data.state;
-
-      if (previousState !== data.state
-          && (data.state === 4 || data.state === 5 || data.state === 6 || data.state === 7)) {
-        var text = data.outcome || data.stateText || '任务结束';
-        if (data.pipeline && data.pipeline.summaryText) text += ' · ' + data.pipeline.summaryText;
-        if (data.traceLogPath) text += ' · 追溯日志：' + data.traceLogPath;
-        this.appendStatus(text);
-      }
+      /* 换任务（jobId 变化）时后端行序号从 1 重来，旧游标会把新任务的头几行裁掉。
+         若本帧没拿到该任务的首行，说明这是一次按旧游标裁剪过的增量，把游标拨回 0（全量语义）
+         让下一帧补齐；已经渲染过的行由幂等键吃掉，不会重复输出 */
+      if (jobChanged && !hasFirstLine) this.cursor = 0;
     }
   }
 });

@@ -1,4 +1,3 @@
-using PMI.LokiBackfillTool.Api.Abstractions;
 using PMI.LokiBackfillTool.Api.Common;
 
 namespace PMI.LokiBackfillTool.Api.Controllers;
@@ -11,13 +10,11 @@ namespace PMI.LokiBackfillTool.Api.Controllers;
 public sealed class AppController : ControllerBase
 {
     private readonly LokiSettingsProvider _settings;
-    private readonly IArchivePicker _picker;
     private readonly BackfillJobService _jobs;
 
-    public AppController(LokiSettingsProvider settings, IArchivePicker picker, BackfillJobService jobs)
+    public AppController(LokiSettingsProvider settings, BackfillJobService jobs)
     {
         _settings = settings;
-        _picker = picker;
         _jobs = jobs;
     }
 
@@ -48,7 +45,6 @@ public sealed class AppController : ControllerBase
             siteOptions = sites,
             equipmentOptionsBySite = equipmentBySite,
             supportedExtensions = new[] { ".zip", ".tar.gz", ".tgz", ".gz" },
-            pickerAvailable = _picker.IsAvailable,
             settingsPath = _settings.FilePath,
             mail = new
             {
