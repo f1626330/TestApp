@@ -51,6 +51,9 @@ public sealed class ShareUploadResult
     /// <summary>目标文件完整路径（Skip 且同名存在时为计划目标路径）。</summary>
     public string TargetPath { get; set; } = string.Empty;
 
+    /// <summary>目标文件对应的对外访问地址（共享 UNC / http，由 shareAccessRoot 映射；无法映射时同 TargetPath）。</summary>
+    public string AccessPath { get; set; } = string.Empty;
+
     /// <summary>源文件字节数。</summary>
     public long SourceBytes { get; set; }
 
@@ -86,7 +89,8 @@ public sealed class ShareUploadResult
     {
         if (Success)
         {
-            return "已上传（" + TargetPath + "，" + TargetBytes.ToString() + " 字节，SHA256 一致）";
+            string verb = Overwritten ? "已覆盖同名文件" : (Renamed ? "已上传（重名改名）" : "已上传");
+            return verb + "（" + TargetPath + "，" + TargetBytes.ToString() + " 字节，SHA256 一致）";
         }
 
         return (Skipped ? "未上传：" : "失败：") + Message;

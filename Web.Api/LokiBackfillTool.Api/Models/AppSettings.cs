@@ -133,6 +133,15 @@ public sealed class AppSettings
     [JsonPropertyName("shareRootPath")]
     public string ShareRootPath { get; set; } = DefaultShareRootPath;
 
+    /// <summary>
+    /// 共享目录根路径的「对外访问地址」：与 shareRootPath 指向同一目录，
+    /// 但写成人可直接打开的路径（Windows 共享 UNC，例如 <c>\\10.100.112.119\PmiShare</c>，
+    /// 或 http 地址）。容器部署时 shareRootPath 是挂载点（<c>/data/share</c>），
+    /// 该地址用于邮件与追溯日志中给出可访问的共享目录地址；留空则按 shareRootPath 原样输出。
+    /// </summary>
+    [JsonPropertyName("shareAccessRoot")]
+    public string ShareAccessRoot { get; set; } = string.Empty;
+
     /// <summary>站点子目录命名模式，默认 {site}；支持 {site} / {siteLower} / {date} 占位符。</summary>
     [JsonPropertyName("shareSiteFolderPattern")]
     public string ShareSiteFolderPattern { get; set; } = "{site}";
@@ -213,6 +222,7 @@ public sealed class AppSettings
             : MailSubjectPrefix.Trim();
 
         ShareRootPath = string.IsNullOrWhiteSpace(ShareRootPath) ? DefaultShareRootPath : ShareRootPath.Trim();
+        ShareAccessRoot = (ShareAccessRoot ?? string.Empty).Trim();
         ShareSiteFolderPattern = string.IsNullOrWhiteSpace(ShareSiteFolderPattern)
             ? "{site}"
             : ShareSiteFolderPattern.Trim();

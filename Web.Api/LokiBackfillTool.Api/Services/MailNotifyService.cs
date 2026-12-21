@@ -97,14 +97,34 @@ public static class MailNotifyService
     }
 
     /// <summary>
-    /// 纯文本汇总正文：站点、设备、压缩包、文件数、可推送条数、成功推送条数、
+    /// 纯文本汇总正文：首行给出压缩包可直接访问的共享目录地址与 Loki 地址，
+    /// 随后是站点、设备、压缩包、文件数、可推送条数、成功推送条数、
     /// 未推送条数、开始 / 结束时间、耗时、追溯日志绝对路径。
     /// </summary>
-    public static string BuildBody(MailSummaryContext context)
+    public static string BuildBody(AppSettings settings, MailSummaryContext context)
     {
+        ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(context);
 
         var sb = new StringBuilder();
+        sb.AppendLine();
+
+        // 首屏只放两条用户要用的地址：压缩包所在共享位置 + Loki 查询地址。
+        // 共享上传失败 / 未启用时，不给误导性地址，改为说明状态。
+        if (context.ShareAccessPath.Length > 0)
+        {
+            // 以 / 开头说明没能映射成共享地址（仍是容器内路径），必须标明，避免收件人误以为可直接打开。
+            bool insideContainer = context.ShareAccessPath.StartsWith('/');
+            sb.AppendLine(insideContainer
+                ? "文件已上传至（容器内路径，共享地址未配置）: " + context.ShareAccessPath
+                : "文件已上传至: " + context.ShareAccessPath);
+        }
+        else if (context.ShareStatus.Length > 0)
+        {
+            sb.AppendLine("文件共享上传: " + context.ShareStatus);
+        }
+
+        sb.AppendLine("完成日志采集至: " + Safe(settings.LokiUrl, "-"));
         sb.AppendLine();
         sb.AppendLine("站点 / 设备 ID：" + Safe(context.Site, "-") + " / " + Safe(context.EquipmentId, "-"));
         sb.AppendLine("压缩包名称：" + Safe(context.ArchiveName, "-"));
@@ -164,7 +184,7 @@ public static class MailNotifyService
                 From = new MailAddress(settings.MailFrom.Trim()),
                 Subject = subject,
                 SubjectEncoding = Encoding.UTF8,
-                Body = settings.ShareUploadEnabled ? $"文件已上传至: {settings.ShareRootPath}\\{context.ArchiveName}, 完成日志采集至:{settings.LokiUrl}" : $"完成日志采集至:{settings.LokiUrl}" + Environment.NewLine  + BuildBody(context),
+                Body = BuildBody(settings, context),
                 BodyEncoding = Encoding.UTF8,
                 IsBodyHtml = false
             };

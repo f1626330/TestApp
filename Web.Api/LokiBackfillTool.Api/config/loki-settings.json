@@ -37,6 +37,7 @@
     "mailSubjectPrefix": "[现场日志回传]",
     "shareUploadEnabled": false,
     "shareRootPath": "/data/share",
+    "shareAccessRoot": "\\\\10.100.112.119\\PmiShare\\10 现场日志",
     "shareSiteFolderPattern": "{site}",
     "shareOverwritePolicy": "Rename"
   },

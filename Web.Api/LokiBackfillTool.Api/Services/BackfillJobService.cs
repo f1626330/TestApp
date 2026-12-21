@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 
 namespace PMI.LokiBackfillTool.Api.Services;
 
@@ -105,7 +105,7 @@ public sealed class BackfillJobService
         var archivePath = (command.ArchivePath ?? string.Empty).Trim();
         var site = (command.Site ?? string.Empty).Trim();
         var equipmentId = (command.EquipmentId ?? string.Empty).Trim();
-
+        
         if (archivePath.Length == 0 || !File.Exists(archivePath) || !ArchiveExtractor.IsSupported(archivePath))
             throw new ArgumentException("请先选择有效的压缩包（zip / tar.gz / tgz / gz）", nameof(command));
 
@@ -393,10 +393,38 @@ public sealed class BackfillJobService
                 AddLine("追溯日志写入失败：" + ex.Message, "[追溯]");
             }
 
-            // ⑤ 旁路邮件通知（仅成功推送过条目时发送，失败不影响补采结果）
-            if (settings.EnableMailNotify && pushedLines > 0)
+            // ⑤ 旁路共享目录上传（先于邮件执行：邮件需要给出压缩包在共享目录中的真实访问地址）
+            string shareAccessPath = string.Empty;            if (settings.ShareUploadEnabled && pushedLines > 0)
             {
                 SetPercent(PercentTraceEnd);
+                lock (_sync)
+                {
+                    _job.StatusText = "[共享] 正在上传压缩包";
+                }
+
+                try
+                {
+                    var shareResult = ShareUploadService.Upload(settings, archivePath, site);
+                    shareStatus = shareResult.Describe();
+                    shareAccessPath = shareResult.AccessPath;
+                    SetPercent(PercentShareEnd);
+                    if (traceLogPath.Length > 0)
+                        ShareUploadService.AppendToTraceLog(traceLogPath, shareResult);
+
+                    AddLine("共享上传：" + shareStatus, "[共享]");
+                }
+                catch (Exception ex)
+                {
+                    shareStatus = "失败：" + ex.Message;
+                    SetPercent(PercentShareEnd);
+                    AddLine("共享上传失败：" + ex.Message, "[共享]");
+                }
+            }
+
+            // ⑥ 旁路邮件通知（仅成功推送过条目时发送，失败不影响补采结果）
+            if (settings.EnableMailNotify && pushedLines > 0)
+            {
+                SetPercent(PercentShareEnd);
                 lock (_sync)
                 {
                     _job.StatusText = "[邮件] 正在发送补采结果通知";
@@ -418,6 +446,8 @@ public sealed class BackfillJobService
                         FinishedAt = DateTime.Now,
                         Outcome = outcome,
                         TraceLogPath = traceLogPath,
+                        ShareAccessPath = shareAccessPath,
+                        ShareStatus = shareStatus,
                     };
 
                     var mailResult = MailNotifyService.Send(settings, mailContext);
@@ -433,33 +463,6 @@ public sealed class BackfillJobService
                     mailStatus = "失败：" + ex.Message;
                     SetPercent(PercentMailEnd);
                     AddLine("邮件通知失败：" + ex.Message, "[邮件]");
-                }
-            }
-
-            // ⑥ 旁路共享目录上传
-            if (settings.ShareUploadEnabled && pushedLines > 0)
-            {
-                SetPercent(PercentMailEnd);
-                lock (_sync)
-                {
-                    _job.StatusText = "[共享] 正在上传压缩包";
-                }
-
-                try
-                {
-                    var shareResult = ShareUploadService.Upload(settings, archivePath, site);
-                    shareStatus = shareResult.Describe();
-                    SetPercent(PercentShareEnd);
-                    if (traceLogPath.Length > 0)
-                        ShareUploadService.AppendToTraceLog(traceLogPath, shareResult);
-
-                    AddLine("共享上传：" + shareStatus, "[共享]");
-                }
-                catch (Exception ex)
-                {
-                    shareStatus = "失败：" + ex.Message;
-                    SetPercent(PercentShareEnd);
-                    AddLine("共享上传失败：" + ex.Message, "[共享]");
                 }
             }
 
@@ -884,6 +887,8 @@ public sealed class BackfillJobService
         public BackfillJobState State { get; set; } = BackfillJobState.Idle;
 
         public string ArchivePath { get; set; } = string.Empty;
+
+        /// <summary>用户提交的原始压缩包文件名（共享上传与邮件显示用，不含中转目录的时间戳后缀）。</summary>
 
         public string Site { get; set; } = string.Empty;
 

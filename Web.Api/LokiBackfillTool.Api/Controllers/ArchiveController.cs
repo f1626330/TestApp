@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using PMI.LokiBackfillTool.Api.Common;
 
 namespace PMI.LokiBackfillTool.Api.Controllers;
@@ -24,7 +24,7 @@ public sealed class ArchiveController : ControllerBase
     /// <summary>
     /// 浏览器直连场景（无文件选择对话框）下上传本机压缩包：multipart/form-data，字段名 file。
     /// 落盘目录优先取当前配置的 lastArchiveDirectory（存在且可写），否则回落到 {BaseDirectory}\uploads；
-    /// 目标文件重名时追加时间戳后缀，不覆盖已有文件。
+    /// 目标目录下存在同名文件时直接替换（不生成时间戳中转名，共享目录据此按同名判定覆盖）。
     /// </summary>
     [HttpPost("upload")]
     [RequestSizeLimit(MaxUploadBytes + 1048576L)]
@@ -67,7 +67,7 @@ public sealed class ArchiveController : ControllerBase
         try
         {
             Directory.CreateDirectory(targetDir);
-            targetPath = BuildUniqueTargetPath(targetDir, originalName);
+            targetPath = Path.Combine(targetDir, originalName);
         }
         catch (Exception ex)
         {
@@ -76,7 +76,7 @@ public sealed class ArchiveController : ControllerBase
 
         try
         {
-            using (var target = new FileStream(targetPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+            using (var target = new FileStream(targetPath, FileMode.Create, FileAccess.Write, FileShare.Read, 81920, useAsync: true))
             {
                 await file.CopyToAsync(target, cancellationToken).ConfigureAwait(false);
             }
@@ -224,35 +224,6 @@ public sealed class ArchiveController : ControllerBase
         }
     }
 
-    /// <summary>重名时在主干名后追加时间戳后缀，不覆盖已有文件。</summary>
-    private static string BuildUniqueTargetPath(string dir, string fileName)
-    {
-        var (baseName, extension) = SplitArchiveName(fileName);
-        var candidate = Path.Combine(dir, baseName + extension);
-        if (!System.IO.File.Exists(candidate)) return candidate;
-
-        var stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-        for (var i = 0; i < 100; i++)
-        {
-            var suffix = i == 0 ? string.Empty : "_" + i;
-            candidate = Path.Combine(dir, baseName + "_" + stamp + suffix + extension);
-            if (!System.IO.File.Exists(candidate)) return candidate;
-        }
-
-        return Path.Combine(dir, baseName + "_" + DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + extension);
-    }
-
-    /// <summary>拆分出复合扩展名（.tar.gz / .tgz / .zip / .gz）。</summary>
-    private static (string BaseName, string Extension) SplitArchiveName(string fileName)
-    {
-        foreach (var extension in new[] { ".tar.gz", ".tgz", ".zip", ".gz" })
-        {
-            if (fileName.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
-                return (fileName[..^extension.Length], fileName[^extension.Length..]);
-        }
-
-        return (Path.GetFileNameWithoutExtension(fileName), Path.GetExtension(fileName));
-    }
 
     private static long SafeLength(string path)
     {

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -85,6 +85,193 @@ public static class ShareUploadService
             result.ElapsedMilliseconds = watch.ElapsedMilliseconds;
         }
     }
+
+    /// <summary>
+    /// 把程序侧的共享路径（容器挂载点或主机路径）映射成「对外可访问地址」，
+    /// 供邮件与追溯日志给出人能直接打开的共享目录地址。
+    ///
+    /// 规则：
+    ///   * shareAccessRoot 已配置时，用它替换 shareRootPath 前缀，尾部相对路径保持不变；
+    ///   * shareAccessRoot 留空且 shareRootPath 本身已是 UNC / http 形态时，直接规范化后输出；
+    ///   * 两者都不可用时原样返回（容器内路径，无法映射，不伪造地址）；
+    ///   * 分隔符跟随 shareAccessRoot 形态：http(s) 用 /，UNC 用 \。
+    /// </summary>
+    public static string BuildAccessPath(AppSettings settings, string? path)
+        => BuildAccessPath(settings, path, null);
+
+    /// <summary>
+    /// 同 <see cref="BuildAccessPath(AppSettings, string?)"/>，mountsText 供测试注入 /proc/mounts 内容，
+    /// 传 null 时按运行时真实挂载表解析。
+    /// </summary>
+    public static string BuildAccessPath(AppSettings settings, string? path, string? mountsText)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        string target = (path ?? string.Empty).Trim();
+        if (target.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        string root = (settings.ShareRootPath ?? string.Empty).Trim();
+        string accessRoot = ResolveAccessRoot(settings, mountsText);
+        if (accessRoot.Length == 0)
+        {
+            // 既没配置对外地址、也无法从挂载表反查：不做猜测，原样返回容器内路径。
+            return target;
+        }
+
+        char separator = accessRoot.Contains("://", StringComparison.Ordinal) ? '/' : '\\';
+        string? relative = relativeUnder(target, root);
+        if (relative is null)
+        {
+            // target 不在 shareRootPath 之下：无法可靠映射，原样返回容器路径，绝不伪造可访问地址。
+            return target;
+        }
+
+        if (relative.Length == 0)
+        {
+            return trimEnd(accessRoot);
+        }
+
+        return trimEnd(accessRoot) + separator
+               + (separator == '/' ? relative : relative.Replace('/', separator));
+    }
+
+    /// <summary>
+    /// 解析“对外访问根”，优先级：shareAccessRoot 配置 → shareRootPath 本身即 UNC/http →
+    /// 从挂载表反查 shareRootPath 所属 CIFS 挂载源并还原为 UNC。都拿不到时返回空串。
+    /// </summary>
+    public static string ResolveAccessRoot(AppSettings settings, string? mountsText = null)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        string configured = (settings.ShareAccessRoot ?? string.Empty).Trim();
+        if (configured.Length > 0)
+        {
+            return trimEnd(configured);
+        }
+
+        string root = (settings.ShareRootPath ?? string.Empty).Trim();
+        if (root.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        if (root.StartsWith(@"\\", StringComparison.Ordinal)
+            || root.Contains("://", StringComparison.Ordinal))
+        {
+            return trimEnd(root);
+        }
+
+        return resolveFromMounts(root, mountsText ?? readProcMounts());
+    }
+
+    /// <summary>把 CIFS 挂载源（//host/share）还原成 UNC，并补上 shareRootPath 相对挂载点的子路径。</summary>
+    private static string resolveFromMounts(string root, string mountsText)
+    {
+        if (string.IsNullOrWhiteSpace(mountsText))
+        {
+            return string.Empty;
+        }
+
+        string normalizedRoot = root.Replace('\\', '/').TrimEnd('/');
+        string bestSource = string.Empty;
+        int bestLength = -1;
+
+        foreach (string line in mountsText.Split('\n'))
+        {
+            string[] parts = line.Split(' ');
+            if (parts.Length < 3)
+            {
+                continue;
+            }
+
+            string fileSystem = parts[2].Trim();
+            if (!fileSystem.Equals("cifs", StringComparison.OrdinalIgnoreCase)
+                && !fileSystem.Equals("smb3", StringComparison.OrdinalIgnoreCase)
+                && !fileSystem.Equals("smbfs", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            string mountPoint = parts[1].Replace("\\040", " ").Replace('\\', '/').TrimEnd('/');
+            if (mountPoint.Length == 0)
+            {
+                continue;
+            }
+
+            bool under = normalizedRoot.Equals(mountPoint, StringComparison.OrdinalIgnoreCase)
+                         || normalizedRoot.StartsWith(mountPoint + "/", StringComparison.OrdinalIgnoreCase);
+            if (!under || mountPoint.Length <= bestLength)
+            {
+                continue;
+            }
+
+            // //user@host/share 或 //DOMAIN;user@host/share → //host/share
+            string source = parts[0].Trim();
+            int at = source.IndexOf('@');
+            if (at >= 0)
+            {
+                source = "//" + source.Substring(at + 1);
+            }
+
+            if (!source.StartsWith("//", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            bestSource = source;
+            bestLength = mountPoint.Length;
+        }
+
+        if (bestLength < 0)
+        {
+            return string.Empty;
+        }
+
+        string unc = @"\\" + bestSource.Substring(2).Replace('/', '\\');
+        string subPath = normalizedRoot.Substring(bestLength).Trim('/');
+        return subPath.Length == 0 ? unc : unc + "\\" + subPath.Replace('/', '\\');
+    }
+
+    private static string readProcMounts()
+    {
+        try
+        {
+            const string path = "/proc/mounts";
+            return File.Exists(path) ? File.ReadAllText(path) : string.Empty;
+        }
+        catch (IOException)
+        {
+            return string.Empty;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// 取 target 相对 root 的尾部（大小写不敏感，兼容 / 与 \ 混用）；
+    /// 恰好等于 root 时返回空串，不在 root 之下时返回 null（由调用方判定为不可映射）。
+    /// </summary>
+    private static string? relativeUnder(string target, string root)
+    {
+        string normalizedTarget = target.Replace('\\', '/');
+        string normalizedRoot = root.Replace('\\', '/').TrimEnd('/');
+
+        if (normalizedRoot.Length == 0
+            || !normalizedTarget.StartsWith(normalizedRoot, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        return normalizedTarget.Substring(normalizedRoot.Length).Trim('/');
+    }
+
+    private static string trimEnd(string value)
+        => value.TrimEnd('\\', '/');
 
     /// <summary>按配置与站点计算目标子目录的完整路径（不创建目录）。</summary>
     public static string BuildTargetDirectory(AppSettings settings, string? site)
@@ -204,6 +391,7 @@ public static class ShareUploadService
                     result.Skipped = true;
                     result.Status = "未上传";
                     result.TargetPath = targetPath;
+                    result.AccessPath = BuildAccessPath(settings, targetPath);
                     result.Message = "同名文件已存在，按 Skip 策略跳过（未修改既有文件）";
                     return result;
                 }
@@ -250,8 +438,13 @@ public static class ShareUploadService
             }
 
             result.Success = true;
-            result.Status = "已上传";
-            result.Message = "已复制到共享目录并通过字节数与 SHA256 校验";
+            result.Status = result.Overwritten ? "已覆盖" : (result.Renamed ? "已上传（重名改名）" : "已上传");
+            result.AccessPath = BuildAccessPath(settings, targetPath);
+            result.Message = result.Overwritten
+                ? "同名文件已按 Overwrite 策略覆盖，并通过字节数与 SHA256 校验"
+                : (result.Renamed
+                    ? "同名文件已按 Rename 策略改名保存，并通过字节数与 SHA256 校验"
+                    : "已复制到共享目录并通过字节数与 SHA256 校验");
             return result;
         }
         catch (Exception ex)
@@ -290,6 +483,7 @@ public static class ShareUploadService
             sb.AppendLine("站点子目录：" + safe(result.TargetDirectory, "(未计算)"));
             sb.AppendLine("源压缩包：" + safe(result.SourcePath, "(空)"));
             sb.AppendLine("目标文件：" + safe(result.TargetPath, "(未生成)"));
+            sb.AppendLine("访问地址：" + safe(result.AccessPath, safe(result.TargetPath, "(未生成)")));
             sb.AppendLine("源字节数：" + result.SourceBytes.ToString(CultureInfo.InvariantCulture)
                           + "  目标字节数：" + result.TargetBytes.ToString(CultureInfo.InvariantCulture));
             sb.AppendLine("SHA256(源)：" + safe(result.Sha256Source, "(未计算)"));
@@ -397,7 +591,6 @@ public static class ShareUploadService
 
         return kind + "（" + ex.GetType().Name + "）：" + (detail.Length == 0 ? "无详细信息" : detail);
     }
-
     private static string buildRenamedTarget(string directory, string fileName)
     {
         string name = Path.GetFileNameWithoutExtension(fileName);

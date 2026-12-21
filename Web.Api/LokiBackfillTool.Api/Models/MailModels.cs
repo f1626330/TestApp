@@ -44,6 +44,12 @@ public sealed class MailSummaryContext
     /// <summary>本次补采追溯日志的绝对路径。</summary>
     public string TraceLogPath { get; init; } = string.Empty;
 
+    /// <summary>压缩包在共享目录中的对外访问地址（共享 UNC / http，可直接打开）；未上传成功时为空。</summary>
+    public string ShareAccessPath { get; init; } = string.Empty;
+
+    /// <summary>共享上传状态短语（已上传 / 未上传：原因 / 失败：原因）。</summary>
+    public string ShareStatus { get; init; } = string.Empty;
+
     /// <summary>补采耗时。</summary>
     public TimeSpan Elapsed => FinishedAt - StartedAt;
 }
