@@ -7,8 +7,12 @@
          因此必须把 Dapper/Npgsql/ClosedXML 等传递依赖一并输出到插件目录。 -->
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <ImplicitUsings>enable</ImplicitUsings>
-	  <BaseOutputPath>..\..\..\Build\ViewPlugins\WPHTool</BaseOutputPath>
-	  <Platforms>AnyCPU;x64</Platforms>
+	<BaseOutputPath>..\..\..\Build\ViewPlugins\WPHTool</BaseOutputPath>
+	<Platforms>AnyCPU;x64</Platforms>
+	<Company>PMI</Company>
+	<Product>WPHTool</Product>
+	<Copyright>© 2026 PMI</Copyright>
+	<Version>0.0.1</Version>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,6 +23,7 @@
   <ItemGroup>
     <!-- Web API 与业务逻辑全部位于共享类库 PMI.WPHTool.Api，
          插件只负责 WPF 视图 + 进程内 Kestrel（LocalApiHost）与静态页面。 -->
+    <ProjectReference Include="..\..\..\common\Utils\Common.Utils.csproj" />
     <ProjectReference Include="..\WPHTool.Api\WPHTool.Api.csproj" />
   </ItemGroup>
 
@@ -43,29 +48,19 @@
     <SkipWebView2RuntimeCopy Condition="'$(SkipWebView2RuntimeCopy)' == ''">false</SkipWebView2RuntimeCopy>
   </PropertyGroup>
 
-  <Target Name="CopyWebView2FixedRuntime"
-          AfterTargets="Build"
-          Condition="'$(SkipWebView2RuntimeCopy)' != 'true' And Exists('$(MSBuildProjectDirectory)\WebView2Runtime\msedgewebview2.exe')">
+  <Target Name="CopyWebView2FixedRuntime" AfterTargets="Build" Condition="'$(SkipWebView2RuntimeCopy)' != 'true' And Exists('$(MSBuildProjectDirectory)\WebView2Runtime\msedgewebview2.exe')">
     <ItemGroup>
       <_WebView2FixedRuntimeFiles Include="$(MSBuildProjectDirectory)\WebView2Runtime\**\*" />
     </ItemGroup>
-    <Copy SourceFiles="@(_WebView2FixedRuntimeFiles)"
-          DestinationFiles="@(_WebView2FixedRuntimeFiles->'$(OutDir)WebView2Runtime\%(RecursiveDir)%(Filename)%(Extension)')"
-          SkipUnchangedFiles="true" />
-    <Message Importance="high"
-             Text="已随包复制 WebView2 固定版运行时（@(_WebView2FixedRuntimeFiles->Count()) 个文件）到 $(OutDir)WebView2Runtime" />
+    <Copy SourceFiles="@(_WebView2FixedRuntimeFiles)" DestinationFiles="@(_WebView2FixedRuntimeFiles->'$(OutDir)WebView2Runtime\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Message Importance="high" Text="已随包复制 WebView2 固定版运行时（@(_WebView2FixedRuntimeFiles-&gt;Count()) 个文件）到 $(OutDir)WebView2Runtime" />
   </Target>
 
-  <Target Name="CopyWebView2FixedRuntimeToPublish"
-          AfterTargets="Publish"
-          Condition="'$(SkipWebView2RuntimeCopy)' != 'true' And Exists('$(MSBuildProjectDirectory)\WebView2Runtime\msedgewebview2.exe')">
+  <Target Name="CopyWebView2FixedRuntimeToPublish" AfterTargets="Publish" Condition="'$(SkipWebView2RuntimeCopy)' != 'true' And Exists('$(MSBuildProjectDirectory)\WebView2Runtime\msedgewebview2.exe')">
     <ItemGroup>
       <_WebView2FixedRuntimePublishFiles Include="$(MSBuildProjectDirectory)\WebView2Runtime\**\*" />
     </ItemGroup>
-    <Copy SourceFiles="@(_WebView2FixedRuntimePublishFiles)"
-          DestinationFiles="@(_WebView2FixedRuntimePublishFiles->'$(PublishDir)WebView2Runtime\%(RecursiveDir)%(Filename)%(Extension)')"
-          SkipUnchangedFiles="true" />
-    <Message Importance="high"
-             Text="已随包复制 WebView2 固定版运行时（@(_WebView2FixedRuntimePublishFiles->Count()) 个文件）到 $(PublishDir)WebView2Runtime" />
+    <Copy SourceFiles="@(_WebView2FixedRuntimePublishFiles)" DestinationFiles="@(_WebView2FixedRuntimePublishFiles->'$(PublishDir)WebView2Runtime\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Message Importance="high" Text="已随包复制 WebView2 固定版运行时（@(_WebView2FixedRuntimePublishFiles-&gt;Count()) 个文件）到 $(PublishDir)WebView2Runtime" />
   </Target>
 </Project>

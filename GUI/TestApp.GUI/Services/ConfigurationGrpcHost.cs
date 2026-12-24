@@ -17,13 +17,11 @@ namespace TestApp.GUI.Services
         /// </summary>
         private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(2);
 
-        private readonly ILoggerFactory _loggerFactory;
         private readonly ILogger _logger;
         private EmbeddedConfigurationGrpcServer? _server;
 
         public ConfigurationGrpcHost(ILoggerFactory loggerFactory)
         {
-            _loggerFactory = loggerFactory;
             _logger = loggerFactory.CreateLogger<ConfigurationGrpcHost>();
         }
 

@@ -6,8 +6,10 @@
 		<RootNamespace>PMI.TestApp.GUI</RootNamespace>
         <UseWPF>true</UseWPF>
 		<ImplicitUsings>enable</ImplicitUsings>
-		<Product>BFI Toolkits</Product>
+		<Company>PMI</Company>
+		<Product>TestApp.GUI</Product>
 		<Copyright>© 2026 PMI</Copyright>
+		<Version>0.0.1</Version>
 		<WindowsPackageType>None</WindowsPackageType>
 		<Platforms>x64</Platforms>
 		<RuntimeIdentifier>win-x64</RuntimeIdentifier>

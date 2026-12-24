@@ -1,6 +1,8 @@
+using Common.Utils;
+using Microsoft.Extensions.Logging;
 using Microsoft.Web.WebView2.Core;
-using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 
 namespace PMI.WPHTool;
 
@@ -66,7 +68,13 @@ internal static class WebView2RuntimeLocator
 
     private const int MaxSearchDepth = 2;
 
-    private static readonly object LogSync = new();
+    /// <summary>
+    /// 本插件程序集（WPHTool.dll）。Company / Product 等程序集特性从它读取；
+    /// 静态类不能作为泛型类型实参（CS0718），因此这里先取出程序集再交给特性读取器。
+    /// </summary>
+    private static readonly Assembly PluginAssembly = typeof(WebView2RuntimeLocator).Assembly;
+
+    private static ILogger Logger => LoggerProvider.GetLogger<WPHToolView>($"{AssemblyAttributeReader.GetProduct(PluginAssembly)}.log");
 
     /// <summary>
     /// 解析 WebView2 运行时位置。
@@ -119,7 +127,7 @@ internal static class WebView2RuntimeLocator
                 Diagnostic = string.Join(Environment.NewLine, diagnostics),
             };
 
-            WriteLog(fixedLocation.Diagnostic);
+            Logger.LogInformation(fixedLocation.Diagnostic);
             return fixedLocation;
         }
 
@@ -133,7 +141,7 @@ internal static class WebView2RuntimeLocator
             Diagnostic = string.Join(Environment.NewLine, diagnostics),
         };
 
-        WriteLog(evergreenLocation.Diagnostic);
+        Logger.LogInformation(evergreenLocation.Diagnostic);
         return evergreenLocation;
     }
 
@@ -172,8 +180,7 @@ internal static class WebView2RuntimeLocator
     {
         try
         {
-            var assembly = typeof(WebView2RuntimeLocator).Assembly;
-            var location = assembly.Location;
+            var location = PluginAssembly.Location;
             return string.IsNullOrEmpty(location) ? null : Path.GetDirectoryName(location);
         }
         catch (Exception)
@@ -224,7 +231,7 @@ internal static class WebView2RuntimeLocator
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"枚举固定版运行时目录失败：{ex.Message}");
+            Logger.LogError(ex, "枚举固定版运行时目录失败");
         }
 
         return null;
@@ -264,9 +271,12 @@ internal static class WebView2RuntimeLocator
     private static string CreateUserDataFolder(ICollection<string> diagnostics)
     {
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var company = AssemblyAttributeReader.GetCompany(PluginAssembly);
+        var product = AssemblyAttributeReader.GetProduct(PluginAssembly);
+
         if (!string.IsNullOrWhiteSpace(localAppData) && Path.IsPathRooted(localAppData))
         {
-            var preferred = Path.Combine(localAppData, "PMI", "WPHTool", "WebView2", "UserData");
+            var preferred = Path.Combine(localAppData, company, product, "WebView2", "UserData");
             if (TryPrepareDirectory(preferred, out var error))
             {
                 diagnostics.Add($"  UserDataFolder：{preferred}");
@@ -280,7 +290,7 @@ internal static class WebView2RuntimeLocator
             diagnostics.Add("  UserDataFolder（%LOCALAPPDATA%）：不可用，回退临时目录");
         }
 
-        var fallback = Path.Combine(Path.GetTempPath(), "PMI", "WPHTool", "WebView2", "UserData");
+        var fallback = Path.Combine(Path.GetTempPath(), company, product, "WebView2", "UserData");
         if (TryPrepareDirectory(fallback, out var fallbackError))
         {
             diagnostics.Add($"  UserDataFolder（回退）：{fallback}");
@@ -351,38 +361,5 @@ internal static class WebView2RuntimeLocator
         }
 
         return "不可用：" + (error ?? "未知原因");
-    }
-
-    private static void WriteLog(string message)
-    {
-        Debug.WriteLine(message);
-
-        try
-        {
-            var logDirectory = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "PMI",
-                "WPHTool",
-                "logs");
-
-            if (!Path.IsPathRooted(logDirectory))
-            {
-                return;
-            }
-
-            Directory.CreateDirectory(logDirectory);
-            var logFile = Path.Combine(logDirectory, "webview2-runtime.log");
-
-            lock (LogSync)
-            {
-                File.AppendAllText(
-                    logFile,
-                    $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}{Environment.NewLine}{Environment.NewLine}");
-            }
-        }
-        catch (Exception)
-        {
-            // 诊断日志写入失败不应影响业务界面。
-        }
-    }
+    }    
 }

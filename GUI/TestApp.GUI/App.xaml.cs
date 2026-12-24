@@ -6,6 +6,7 @@ using System.Windows.Media;
 using TestApp.GUI.Services;
 using TestApp.ServicePlugins;
 using TestApp.ServicePluginContract;
+using Common.Utils;
 
 namespace TestApp.GUI
 {
@@ -13,16 +14,16 @@ namespace TestApp.GUI
     {
         private static Mutex mutex;
         private IHost _host;
-        private readonly ILoggerFactory _loggerFactory;
         private readonly ILogger<App> _logger;
         private readonly ConfigurationGrpcHost _configurationGrpcHost;
 
         public App()
         {
             // 日志设施必须先于其他组件创建：内嵌宿主通过它写应用日志。
-            _loggerFactory = AppLogging.CreateLoggerFactory();
-            _logger = _loggerFactory.CreateLogger<App>();
-            _configurationGrpcHost = new ConfigurationGrpcHost(_loggerFactory);
+            var product = AssemblyAttributeReader.GetProduct<App>();
+            var loggerFactory = LoggerProvider.GetLoggerFactory($"{product}.log");
+            _logger = loggerFactory.CreateLogger<App>();
+            _configurationGrpcHost = new ConfigurationGrpcHost(loggerFactory);
 
             InitializeComponent();
         }
@@ -93,7 +94,7 @@ namespace TestApp.GUI
             base.OnExit(e);
 
             // 应用日志随进程结束释放，确保缓冲区落盘。
-            _loggerFactory.Dispose();
+            LoggerProvider.LoggerFactoryDict.Values.ToList().ForEach(lf => lf.Dispose());
         }
 
         private void OnAppDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

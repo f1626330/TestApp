@@ -1,5 +1,6 @@
-using Microsoft.Web.WebView2.Wpf;
-using System.Diagnostics;
+using Common.Utils;
+using Microsoft.Extensions.Logging;
+using Microsoft.Web.WebView2.Core;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -11,9 +12,17 @@ namespace PMI.WPHTool;
 /// </summary>
 public partial class WPHToolView : UserControl
 {
+    /// <summary>
+    /// 关闭 GPU 加速：现场设备显卡驱动老旧（虚拟机、远程桌面、集显）时，
+    /// GPU 合成容易导致白屏、闪烁或渲染进程崩溃，改用软件渲染保证界面稳定输出。
+    /// </summary>
+    private const string DisableGpuArgument = "--disable-gpu";
+
+    private readonly ILogger<WPHToolView> _logger;
     private readonly LocalApiHost _apiHost = new();
     private readonly SemaphoreSlim _initializeGate = new(1, 1);
     private WebView2RuntimeLocation? _runtimeLocation;
+    private CoreWebView2Environment? _environment;
     private bool _initialized;
     private bool _stopped;
 
@@ -28,6 +37,9 @@ public partial class WPHToolView : UserControl
     {
         InitializeComponent();
         Loaded += OnLoaded;
+
+        var product = AssemblyAttributeReader.GetProduct<WPHToolView>();
+        _logger = LoggerProvider.GetLogger<WPHToolView>($"{product}.log");
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -38,9 +50,7 @@ public partial class WPHToolView : UserControl
         }
         catch (Exception ex)
         {
-            // 失败原因已在 InitializeAsync 中呈现到 StatusText；
-            // 这里必须吞掉异常，否则 async void 会把未处理异常抛到 UI 线程导致进程崩溃。
-            Debug.WriteLine("WPHTool 初始化失败：" + ex);
+            _logger.LogError(ex, "WebView2初始化失败");
         }
     }
 
@@ -58,12 +68,16 @@ public partial class WPHToolView : UserControl
             await _apiHost.StartAsync();
 
             StatusText.Text = "正在初始化 WebView2...";
-            ApplyWebView2Runtime();
-            await Browser.EnsureCoreWebView2Async();
+            // 环境只创建一次：WebView2 不允许用不同的 CoreWebView2Environment 重复初始化同一个控件。
+            _environment ??= await ApplyWebView2RuntimeAsync();
+            await Browser.EnsureCoreWebView2Async(_environment);
             Browser.CoreWebView2.NavigationCompleted += Browser_NavigationCompleted;
+            Browser.CoreWebView2.ProcessFailed += CoreWebView2_ProcessFailed;
 
             Browser.CoreWebView2.Navigate(_apiHost.BaseAddress + "/");
             _initialized = true;
+
+            _logger.LogInformation("WebView2已正常启动");
         }
         catch (Exception ex)
         {
@@ -85,23 +99,78 @@ public partial class WPHToolView : UserControl
         await _apiHost.StopAsync();
     }
 
+    private void CoreWebView2_ProcessFailed(
+    object? sender,
+    CoreWebView2ProcessFailedEventArgs e)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            // 记录进程异常类型
+            _logger.LogError($"WebView2 Process Failed: {e.ProcessFailedKind}");
+
+            // 记录进程信息
+            _logger.LogError($"Reason: {e.Reason}");
+
+            // 根据异常类型执行恢复策略
+        });
+    }
+
     /// <summary>
-    /// 在 EnsureCoreWebView2Async 之前显式指定运行时目录与用户数据目录：
+    /// 在 EnsureCoreWebView2Async 之前显式创建 WebView2 环境，用于指定运行时目录、用户数据目录与浏览器启动参数：
     /// 现场设备无网络且未安装 WebView2 Runtime 时，只能使用随包分发的固定版运行时。
     /// </summary>
-    private void ApplyWebView2Runtime()
+    private async Task<CoreWebView2Environment> ApplyWebView2RuntimeAsync()
     {
         var location = WebView2RuntimeLocator.Resolve();
         _runtimeLocation = location;
 
-        Browser.CreationProperties = new CoreWebView2CreationProperties
+        // 兼容宿主或 XAML 预先设置的创建属性：仅在定位结果缺失时回退，避免覆盖既有配置。
+        var creationProperties = Browser.CreationProperties;
+        var browserExecutableFolder = location.BrowserExecutableFolder ?? creationProperties?.BrowserExecutableFolder;
+        var userDataFolder = location.UserDataFolder;
+        if (string.IsNullOrEmpty(userDataFolder))
+            userDataFolder = creationProperties?.UserDataFolder;
+
+        var options = new CoreWebView2EnvironmentOptions
         {
-            // 固定版运行时目录；Evergreen 模式下为 null，由 WebView2 自行发现系统安装。
-            BrowserExecutableFolder = location.BrowserExecutableFolder,
-            UserDataFolder = string.IsNullOrEmpty(location.UserDataFolder) ? null : location.UserDataFolder,
+            // 与既有浏览器参数合并：保留原有参数及顺序，仅在缺失时追加 --disable-gpu，既不覆盖也不重复追加。
+            AdditionalBrowserArguments = MergeBrowserArguments(
+                creationProperties?.AdditionalBrowserArguments,
+                DisableGpuArgument),
         };
 
-        Debug.WriteLine(location.Diagnostic);
+        _logger.LogInformation($"WebView2 启动参数：{options.AdditionalBrowserArguments}");
+
+        return await CoreWebView2Environment.CreateAsync(
+            // 固定版运行时目录；Evergreen 模式下为 null，由 WebView2 自行发现系统安装。
+            browserExecutableFolder,
+            string.IsNullOrEmpty(userDataFolder) ? null : userDataFolder,
+            options);
+    }
+
+    /// <summary>
+    /// 合并浏览器启动参数：按空格拆分，保留既有参数及其顺序，按不区分大小写去重后追加缺失的参数。
+    /// </summary>
+    private static string MergeBrowserArguments(string? existingArguments, params string[] requiredArguments)
+    {
+        var merged = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        var existing = (existingArguments ?? string.Empty)
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        foreach (var argument in existing)
+        {
+            if (seen.Add(argument))
+                merged.Add(argument);
+        }
+
+        foreach (var argument in requiredArguments)
+        {
+            if (!string.IsNullOrWhiteSpace(argument) && seen.Add(argument))
+                merged.Add(argument);
+        }
+
+        return string.Join(' ', merged);
     }
 
     private string BuildFailureText(Exception ex)
