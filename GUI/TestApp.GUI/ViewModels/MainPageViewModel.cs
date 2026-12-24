@@ -10,7 +10,7 @@ namespace TestApp.GUI.ViewModels
     public class MainPageViewModel : BindableBase
     {
         public DelegateCommand ReloadPluginDelegateCommand { get; private set; }
-
+        
         private ObservableCollection<Tuple<string, string>> _pluginCategories = [];
         public ObservableCollection<Tuple<string, string>> PluginCategories
         {
@@ -34,6 +34,13 @@ namespace TestApp.GUI.ViewModels
             }
         }
 
+        private AboutView _AboutView;
+        public AboutView AboutView
+        {
+            get => _AboutView;
+            set => SetProperty(ref _AboutView, value);
+        }
+
         private IRegionManager _RegionManger;
         public ApplicationConfig ApplicationConfig { get; set; }
         public MainPageViewModel(IContainerProvider container, IPluginLoader<UserControl> pluginLoader)
@@ -42,6 +49,7 @@ namespace TestApp.GUI.ViewModels
             var configurationAccess = container.Resolve<IConfigurationAccess>();
             ApplicationConfig = configurationAccess?.GetParam("ApplicationConfig", CategoryType.System, true, new ApplicationConfig())!;
             ChangeLanguage(ApplicationConfig.Language);
+            AboutView = new AboutView();
 
             var pluginConfigs = configurationAccess?.GetParams<PluginConfig>("ViewPluginConfig", CategoryType.System, true, [])!;
             ReloadPluginDelegateCommand = new DelegateCommand(() =>
