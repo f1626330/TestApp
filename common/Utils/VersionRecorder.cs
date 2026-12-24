@@ -13,12 +13,12 @@ namespace PMI.Common.Utils
         {
             lock (_LockObj)
             {
-                AssemblyName appName = assembly.GetName();
-                var gitHash = assembly.GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute), false) as AssemblyInformationalVersionAttribute[];
+                AssemblyName appName = assembly.GetName();                
                 if (appName.Name != null && appName.Version != null)
                 {
                     string strVersion = $"{appName.Version.Major}.{appName.Version.Minor}.{appName.Version.Build}";
 #if DEBUG
+                    var gitHash = assembly.GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute), false) as AssemblyInformationalVersionAttribute[];
                     if (gitHash?.Length > 0 && !string.IsNullOrEmpty(gitHash[0].InformationalVersion))
                     {
                         strVersion = $"{appName.Version.Major}.{appName.Version.Minor}.{appName.Version.Build}-{gitHash[0].InformationalVersion.Substring(gitHash[0].InformationalVersion.Length - 7)}";

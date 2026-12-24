@@ -16,14 +16,16 @@ namespace PMI.Common.Utils
         public IList<Tuple<string, TPlugin>> ViewPlugins { get; } = [];
 
         private readonly ITypeInjector _TypeInjector;
+        private readonly IVersionRecorder _VersionRecorder;
         private readonly Func<Type, PluginConfig, TPlugin?> _Factory;
         private readonly List<AssemblyLoadContext> _loadContexts = [];
         private static readonly List<string> _allShadowDirs = [];
 
-        public PluginLoader(ITypeInjector typeInjector, Func<Type, PluginConfig, TPlugin?> factory)
+        public PluginLoader(ITypeInjector typeInjector, IVersionRecorder versionRecorder, Func<Type, PluginConfig, TPlugin?> factory)
         {
-            _TypeInjector = typeInjector;
             _Factory = factory;
+            _TypeInjector = typeInjector;
+            _VersionRecorder = versionRecorder;
 
             // 应用启动时清理上次运行遗留的 shadow 目录（此时没有任何 ALC 锁定）
             CleanupOrphanShadowDirs();
@@ -53,6 +55,8 @@ namespace PMI.Common.Utils
                         if (_Factory(pluginType, plugin) is TPlugin pluginObj)
                         {
                             ViewPlugins.Add(new Tuple<string, TPlugin>(plugin.PluginName, pluginObj));
+
+                            _VersionRecorder.RecordVersion(pluginType.Assembly);
                         }
                     }
                 }
