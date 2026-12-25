@@ -84,6 +84,7 @@
                                     Width="45"
                                     Height="50"
                                     Margin="2,0,15,0"
+                                    Visibility="Hidden"
                                     VerticalAlignment="Center"
                                     Command="{Binding ReloadPluginDelegateCommand}"
                                     ToolTip="Upgrade">

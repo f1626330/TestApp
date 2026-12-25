@@ -53,6 +53,7 @@
 
                                 <GroupBox
                                     Grid.Row="0"
+                                    MinWidth="200"
                                     HorizontalAlignment="Left"
                                     VerticalAlignment="Top"
                                     Background="{DynamicResource DefaultBackgroundBrush}">
@@ -89,6 +90,12 @@
                                         </ListBox.ItemTemplate>
                                     </ListBox>
                                 </GroupBox>
+
+                                <StackPanel Grid.Row="1" Orientation="Horizontal">
+                                    <TextBlock Margin="10" TextWrapping="Wrap">
+                                        <Run Text="&#169; PMI. All rights reserved." />
+                                    </TextBlock>
+                                </StackPanel>
                             </Grid>
                         </Border>
                     </Popup>

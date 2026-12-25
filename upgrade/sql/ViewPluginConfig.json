@@ -1,0 +1,7 @@
+[
+    {
+        "AssemblyFilePath": "..\\..\\..\\..\\ViewPlugins\\WPHTool\\x64\\Release\\net8.0-windows",
+        "PluginName": "WPHTool",
+        "PluginType": "PMI.WPHTool.WPHToolView,WPHTool"
+    }
+]

@@ -2,18 +2,18 @@
 
 	<PropertyGroup>
 		<TargetFramework>net8.0-windows</TargetFramework>
-		<OutputType>Exe</OutputType>
+		<OutputType>WinExe</OutputType>
 		<RootNamespace>PMI.TestApp.GUI</RootNamespace>
         <UseWPF>true</UseWPF>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Company>PMI</Company>
 		<Product>TestApp.GUI</Product>
 		<Copyright>© 2026 PMI</Copyright>
-		<Version>0.0.1</Version>
+		<Version>0.1.0</Version>
 		<WindowsPackageType>None</WindowsPackageType>
 		<Platforms>x64</Platforms>
 		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
-		<SelfContained>false</SelfContained>
+		<SelfContained>true</SelfContained>
 		<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
 		<GenerateAssemblyInfo>True</GenerateAssemblyInfo>
 		<TransformOnBuild>false</TransformOnBuild>

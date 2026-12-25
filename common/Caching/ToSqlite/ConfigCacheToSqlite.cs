@@ -51,16 +51,11 @@ CREATE TABLE ConfigHistory(
     EntryTime               DATETIME        NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 
-CREATE TRIGGER ConfigParamAdded AFTER INSERT 
-ON Config
-BEGIN
-   INSERT INTO ConfigHistory(ParamId, ChangeRecord) VALUES (new.Id, ('  Added Param: '||new.Instrument||'-'||new.Category||'-'||new.ParamName||'-'||new.DateType||'-'||new.Value||'-'||new.DefaultValue||'-'||new.Readonly||'-'||new.Hidden||'-'||new.Deleted));
-END;
-
 CREATE TRIGGER ConfigParamChanged AFTER UPDATE OF Value 
 ON Config
+WHEN old.Value IS NOT NULL AND new.Value IS NOT old.Value
 BEGIN
-   INSERT INTO ConfigHistory(ParamId, ChangeRecord) VALUES (new.Id, ('Changed Param: '||new.Instrument||'-'||new.Category||'-'||new.ParamName||'-'||new.DateType||'-'||old.Value||'-'||new.Value));
+   INSERT INTO ConfigHistory(ParamId, ChangeRecord) VALUES (new.Id, old.Value);
 END;
 ";
         }

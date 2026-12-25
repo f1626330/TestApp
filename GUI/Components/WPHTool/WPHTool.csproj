@@ -12,7 +12,7 @@
 	<Company>PMI</Company>
 	<Product>WPHTool</Product>
 	<Copyright>© 2026 PMI</Copyright>
-	<Version>0.0.1</Version>
+	<Version>0.1.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
