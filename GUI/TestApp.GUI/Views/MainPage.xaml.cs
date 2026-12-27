@@ -35,17 +35,18 @@ namespace TestApp.GUI.Views
                 MaxHeight = SystemParameters.MaximizedPrimaryScreenHeight;
             }
 
-            Assembly assembly = Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly();
-            // Title (from AssemblyMetadata injected from csproj Product property, or fallback to file name)
-            var appTitle = assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-                                    .FirstOrDefault(a => a.Key == "Product")?.Value;
-            Title = string.IsNullOrWhiteSpace(appTitle) ? System.IO.Path.GetFileNameWithoutExtension(assembly.Location) : appTitle;
-
-            //var version = assembly.GetName().Version;
-            //if (version != null)
-            //{
-            //    Title += string.Format($" V{version.Major}.{version.Minor}.{version.Build}.{version.Revision:D4}");
-            //}
+            if (!string.IsNullOrEmpty(vm.ApplicationConfig!.Title))
+            {
+                Title = vm.ApplicationConfig!.Title;
+            }
+            else
+            {
+                Assembly assembly = Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly();
+                // Title (from AssemblyMetadata injected from csproj Product property, or fallback to file name)
+                var appTitle = assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                                        .FirstOrDefault(a => a.Key == "Product")?.Value;
+                Title = string.IsNullOrWhiteSpace(appTitle) ? System.IO.Path.GetFileNameWithoutExtension(assembly.Location) : appTitle;
+            }
         }
 
         private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
